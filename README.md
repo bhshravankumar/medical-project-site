@@ -14,7 +14,7 @@ its common problems, how to take care of it, and good food for it.
 | `index.html` | The web page | Rarely |
 | `style.css` | Colours and layout | Yes, to change the look |
 | `app.js` | The 3D viewer code | Only for new features |
-| `models/` | 8 body layers as 3D files (`.glb`) | **No** |
+| `models/` | 8 body layers (Z-Anatomy) + `female.glb` (female organs, Human Reference Atlas) | **No** |
 | `data/health.json` | Diseases, care, food, doctor signs for each topic | **Yes, this is your main job** |
 | `data/descriptions.json` | "About" text from Wikipedia (via Z-Anatomy) | No |
 | `data/parts.json` | List of all 3,166 parts and their groups | No |
@@ -65,6 +65,7 @@ because the site looks up the part's own name first, then its groups, then its w
 **Chest:** Heart ✔, Lungs ✔, Ribs, Diaphragm, Blood vessels
 **Belly:** Stomach, Liver ✔, Gallbladder, Pancreas, Small intestine, Large intestine, Appendix, Kidney, Bladder, Spleen
 **Arms and legs:** Hand, Arm, Shoulder, Spine, Hip, Femur ✔, Knee, Leg, Foot
+**Female organs:** Female reproductive system, Uterus, Ovaries, Fallopian tubes
 **Whole body (use `layer:`):** Skin, Muscles, Bones, Joints, Nerves, Lymph system
 
 ## Ideas for later
@@ -90,6 +91,7 @@ Then open http://localhost:8000
   (Database Center for Life Science, Japan). License: **CC BY-SA 4.0**.
 - We converted the Z-Anatomy FBX files to compressed glTF (`.glb`), removed label
   markers and muscle attachment markers, and removed nothing else.
-- The model is a **male** body. Female reproductive organs are not included.
+- The main model is a **male** body. Female reproductive organs come from a separate model
+  (Human Reference Atlas, CC BY 4.0) and are shown on their own in the "Female organs" layer.
 - Because of CC BY-SA, the models and descriptions in this project must stay
   under CC BY-SA 4.0, and the credit must stay on the site.

@@ -16,8 +16,9 @@ const LAYERS = [
   { id: 'vessels', name: 'Heart & blood vessels', color: '#cc3236', on: false },
   { id: 'nerves',  name: 'Brain, nerves & senses', color: '#f0cf55', on: false },
   { id: 'lymph',   name: 'Lymph system',          color: '#86c486', on: false },
+  { id: 'female',  name: 'Female organs (separate model)', color: '#d98a9a', on: false },
 ];
-const DEPTH = { regions: 0, muscles: 1, bones: 2, joints: 2, organs: 3, vessels: 3, nerves: 3, lymph: 3 };
+const DEPTH = { regions: 0, muscles: 1, bones: 2, joints: 2, organs: 3, vessels: 3, nerves: 3, lymph: 3, female: 3 };
 
 // Reproductive / private parts: hidden until "Show reproductive organs" is ticked.
 const PRIVATE = /penis|scrot|testi(s|cular)|glans|epididym|ductus deferens|ejaculatory|seminal|prostat|spermatic|genital branch|urogenital region|pubic hair|bulbospongios|ischiocavernos|cremaster|dartos/i;
@@ -99,6 +100,16 @@ function lookup(table, id, withLayer) {
 // ---------- Colours ----------
 function partColor(layer, id) {
   const name = id ? PARTS[id][0].toLowerCase() : '';
+  if (layer === 'female') {
+    if (/ilium|ischium|pubis|sacrum|coccyx/.test(name)) return '#ece3cf';
+    if (/artery/.test(name)) return '#cc3236';
+    if (/vein/.test(name)) return '#3b67c9';
+    if (/ovary/.test(name)) return '#ecc36f';
+    if (/ligament|mesosalpinx|mesovarium|pouch/.test(name)) return '#c8b49c';
+    if (/bladder|ureteral/.test(name)) return '#e6cf73';
+    if (/tube|fimbriae|ampulla|infundibulum|ostium|isthmus/.test(name)) return '#e7a2b2';
+    return '#d9808f';
+  }
   if (layer === 'regions' && /hair|eyelash/.test(name)) return '#2a1c13';
   if (layer === 'regions' && /nail plate/.test(name)) return '#f0cfc4';
   if (layer === 'vessels' && /vein|venous|sinus/.test(name)) return '#3b67c9';
@@ -161,6 +172,11 @@ function ensureLayer(id) {
       let p = o; while (p && !p.userData.partId) p = p.parent;
       const pid = p ? p.userData.partId : null;
       o.material = new THREE.MeshStandardMaterial({ color: partColor(id, pid), side: THREE.DoubleSide, ...surface(id) });
+      // In the female view the pelvis bones are see-through, so the organs inside stay visible and tappable.
+      if (id === 'female' && pid && /ilium|ischium|pubis|sacrum|coccyx/i.test(PARTS[pid][0])) {
+        Object.assign(o.material, { transparent: true, opacity: 0.28, depthWrite: false });
+        o.renderOrder = 2;
+      }
       o.userData.layer = id;
     });
     scene.add(root);
@@ -169,24 +185,34 @@ function ensureLayer(id) {
     applyPrivate();
     applyXray();
     hideLoading();
-    if (!bodyBox) { bodyBox = new THREE.Box3().setFromObject(root); addGround(); resetView(); startIntro(); }
+    if (!bodyBox && id !== 'female') { bodyBox = new THREE.Box3().setFromObject(root); addGround(); resetView(); startIntro(); }
     needsRender = true;
     return root;
   });
   return pending[id];
 }
 
+// The female organs come from a different body (Visible Human Female), so they are shown on their own.
 async function setLayer(id, on) {
   const L = LAYERS.find((x) => x.id === id);
+  if (on && id === 'female') { for (const o of LAYERS) if (o.on && o.id !== 'female') await setLayer(o.id, false); }
+  if (on && id !== 'female' && LAYERS.find((x) => x.id === 'female').on) await setLayer('female', false);
   L.on = on; L.input.checked = on;
   if (on) await ensureLayer(id);
   if (layerRoots[id]) layerRoots[id].visible = L.on;
+  if (id === 'female') {
+    if (ground) ground.visible = !on;
+    $('femaleNote').hidden = !on;
+    if (on) markPeel(-1);
+    if (on) resetView();
+  }
   needsRender = true;
 }
 
 function applyXray() {
   const xray = $('xray').checked;
   for (const id in layerRoots) {
+    if (id === 'female') continue;
     const outer = id === 'regions' || id === 'muscles';
     layerRoots[id].traverse((o) => {
       if (!o.isMesh) return;
@@ -235,6 +261,13 @@ function applyPrivate() {
 
 // ---------- Camera ----------
 function resetView() {
+  if (LAYERS.find((x) => x.id === 'female').on && layerRoots.female) {
+    const fb = new THREE.Box3().setFromObject(layerRoots.female);
+    const fc = fb.getCenter(new THREE.Vector3()), fr = fb.getSize(new THREE.Vector3()).length();
+    controls.target.copy(fc); camera.position.set(fc.x, fc.y, fc.z + fr * (isMobile() ? 3.4 : 1.9));
+    if (isMobile()) controls.target.y -= fr * 0.12;
+    controls.update(); needsRender = true; return;
+  }
   if (!bodyBox) return;
   const c = bodyBox.getCenter(new THREE.Vector3());
   const s = bodyBox.getSize(new THREE.Vector3());
@@ -508,6 +541,7 @@ const QUICK = [
   ['Small intestine', 'Small intestine'], ['Large intestine', 'Large intestine'], ['Kidney', 'Kidney'],
   ['Bladder', 'Urinary bladder'], ['Pancreas', 'Pancreas'], ['Spleen', 'Spleen'], ['Spine', 'Vertebral column'],
   ['Spinal cord', 'Spinal cord'], ['Hand', 'Regions of hand'], ['Femur', 'Femur'], ['Knee', 'Knee joint'], ['Foot', 'Bones of foot'],
+  ['Female organs', 'Female reproductive system'],
 ];
 function buildChips() {
   const row = $('chips');
@@ -561,7 +595,9 @@ function addGround() {
   m.rotation.x = -Math.PI / 2; m.position.set(c.x, bodyBox.min.y + 0.002, c.z);
   m.raycast = () => {};
   scene.add(m);
+  ground = m;
 }
+let ground = null;
 
 // The body turns slowly until the first touch.
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

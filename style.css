@@ -1,3 +1,4 @@
+[hidden], .only-mobile[hidden], .only-desktop[hidden] { display: none !important; }
 :root {
   --bg: #0f1720;
   --panel: #18222e;
@@ -49,6 +50,8 @@ h1 { font-size: 20px; margin: 0; white-space: nowrap; }
 #chips button { flex: none; padding: 6px 12px; border-radius: 16px; font-size: 13px;
   background: rgba(24, 34, 46, .85); }
 #chips button.on { background: var(--accent); color: #062033; border-color: var(--accent); }
+#femaleNote { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); z-index: 2; font-size: 12px;
+  color: var(--muted); background: rgba(24, 34, 46, .85); padding: 4px 12px; border-radius: 12px; white-space: nowrap; max-width: 94%; overflow: hidden; text-overflow: ellipsis; }
 #tip { position: absolute; z-index: 3; pointer-events: none; background: #0b131c; color: #fff;
   border: 1px solid var(--accent); padding: 5px 10px; border-radius: 10px; font-size: 13px; white-space: nowrap; }
 #loading { position: absolute; top: 52px; left: 50%; transform: translateX(-50%);
@@ -110,6 +113,7 @@ footer a { color: var(--muted); }
   #viewer { position: fixed; inset: 0; bottom: calc(var(--toolbar) + env(safe-area-inset-bottom)); }
   #chips { top: calc(48px + env(safe-area-inset-top)); }
   #loading { top: calc(96px + env(safe-area-inset-top)); }
+  #femaleNote { top: calc(96px + env(safe-area-inset-top)); }
   #chips button { padding: 7px 13px; font-size: 14px; }
   #hint { display: none; }
   #peelBox { bottom: 10px; width: calc(100% - 24px); padding: 6px 12px 4px; }
