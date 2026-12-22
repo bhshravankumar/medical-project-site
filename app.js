@@ -1,84 +1,123 @@
 // Human Body Atlas: 3D viewer
-// Models: Z-Anatomy (CC BY-SA 4.0). Health text: data/health.json (edit that file to add parts).
+// Models: Z-Anatomy (CC BY-SA 4.0). Health facts: data/health.json (edit that file to add topics).
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // ---- Layers: change order, names or colours here ----
 const LAYERS = [
-  { id: 'regions', name: 'Skin / body regions', color: '#e0b89a', on: false },
-  { id: 'muscles', name: 'Muscles',             color: '#c0504d', on: false },
-  { id: 'bones',   name: 'Bones',               color: '#efe6d2', on: true  },
-  { id: 'joints',  name: 'Joints & ligaments',  color: '#8fa8c8', on: false },
-  { id: 'organs',  name: 'Organs',              color: '#d98c6a', on: false },
-  { id: 'vessels', name: 'Heart & blood vessels', color: '#d0393b', on: false },
-  { id: 'nerves',  name: 'Brain & nerves',      color: '#f2d45c', on: false },
-  { id: 'lymph',   name: 'Lymph system',        color: '#8bc58b', on: false },
+  { id: 'regions', name: 'Skin',                  color: '#e3b997', on: false },
+  { id: 'muscles', name: 'Muscles',               color: '#b8433f', on: false },
+  { id: 'bones',   name: 'Bones',                 color: '#ece3cf', on: true  },
+  { id: 'joints',  name: 'Joints & ligaments',    color: '#9fb4cf', on: false },
+  { id: 'organs',  name: 'Organs',                color: '#d4876a', on: false },
+  { id: 'vessels', name: 'Heart & blood vessels', color: '#cc3236', on: false },
+  { id: 'nerves',  name: 'Brain, nerves & senses', color: '#f0cf55', on: false },
+  { id: 'lymph',   name: 'Lymph system',          color: '#86c486', on: false },
 ];
+const DEPTH = { regions: 0, muscles: 1, bones: 2, joints: 2, organs: 3, vessels: 3, nerves: 3, lymph: 3 };
 
 // Reproductive / private parts: hidden until "Show reproductive organs" is ticked.
 const PRIVATE = /penis|scrot|testi(s|cular)|glans|epididym|ductus deferens|ejaculatory|seminal|prostat|spermatic|genital branch|urogenital region|pubic hair|bulbospongios|ischiocavernos|cremaster|dartos/i;
-const isPrivate = (id) => PRIVATE.test(PARTS[id]?.[0] || '');
-let showPrivate = false;
+const CLOTH = '#2f3e5c';
+const BRIEFS = /^(hypogastric region|inguinal region|anal region|gluteal region|gluteal fold|femoral triangle)$/i;
 
 const $ = (id) => document.getElementById(id);
+const isMobile = () => window.matchMedia('(max-width: 860px)').matches;
+
+// ---------- Scene ----------
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile() ? 1.75 : 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#0f1720');
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.55;
 const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
-scene.add(new THREE.HemisphereLight('#ffffff', '#445566', 2.2));
-const sun = new THREE.DirectionalLight('#ffffff', 1.6);
-camera.add(sun); sun.position.set(1, 2, 3);
+controls.dampingFactor = 0.12;
+controls.rotateSpeed = 0.8;
+scene.add(new THREE.HemisphereLight('#ffffff', '#3a4a5c', 0.9));
+const key = new THREE.DirectionalLight('#fff4e8', 1.6);
+key.position.set(1.5, 2, 3);
+const rim = new THREE.DirectionalLight('#a9c8ff', 0.7);
+rim.position.set(-2, 1, -3);
+camera.add(key, rim);
 scene.add(camera);
 
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 
-let PARTS = {}, DESC = {}, HEALTH = {};
-const layerRoots = {};      // layer id -> THREE.Group
-const partObjects = {};     // part id -> THREE.Object3D
+let PARTS = {}, DESC = {}, HEALTH = {}, HEALTH_INDEX = {};
+const layerRoots = {};
+const partObjects = {};
 const hidden = new Set();
-let selected = null;
+let selected = null, groupSel = [], groupName = null;
+let showPrivate = false;
 let bodyBox = null;
 let needsRender = true;
+let cover = null;
+
+const isPrivate = (id) => PRIVATE.test(PARTS[id]?.[0] || '');
 
 // ---------- Data ----------
 async function loadJSON(url) { const r = await fetch(url); return r.json(); }
 
-function displayName(id) {
-  const p = PARTS[id]; if (!p) return id;
-  const side = p[1] === 'l' ? ' (left)' : p[1] === 'r' ? ' (right)' : '';
-  return p[0] + side;
+// Every health entry can be found by its key, its title, and each name in "match".
+function buildHealthIndex() {
+  HEALTH_INDEX = {};
+  for (const [k, v] of Object.entries(HEALTH)) {
+    if (k.startsWith('_') || typeof v !== 'object') continue;
+    const names = [k, v.title, ...(v.match || [])].filter(Boolean);
+    for (const n of names) HEALTH_INDEX[n.toLowerCase()] = { key: v.title || k, value: v };
+  }
 }
 
-// Find the closest entry for a part: its own name first, then its groups from nearest to widest.
-function lookup(table, id) {
+function displayName(id) {
+  const p = PARTS[id]; if (!p) return id;
+  return p[0] + (p[1] === 'l' ? ' (left)' : p[1] === 'r' ? ' (right)' : '');
+}
+
+// Closest entry: the part's own name, then its groups (nearest first), then its whole layer.
+function lookup(table, id, withLayer) {
   const p = PARTS[id]; if (!p) return null;
   const chain = [p[0], ...[...p[3]].reverse()];
+  if (withLayer) chain.push('layer:' + p[2]);
   for (const name of chain) {
     const hit = table[name.toLowerCase()];
-    if (hit) return { key: name, value: hit, own: name === p[0] };
+    if (hit) return { name, hit, own: name === p[0] };
   }
   return null;
 }
 
-// Colour for each part: layer colour, with veins blue and teeth/cartilage lighter.
-function partColor(layer, o) {
-  let p = o; while (p && !p.userData.partId) p = p.parent;
-  const name = p ? PARTS[p.userData.partId][0].toLowerCase() : '';
-  if (layer === 'vessels' && /vein|venous|sinus/.test(name)) return '#3f6fd1';
-  if (layer === 'vessels' && /lymph/.test(name)) return '#8bc58b';
+// ---------- Colours ----------
+function partColor(layer, id) {
+  const name = id ? PARTS[id][0].toLowerCase() : '';
+  if (layer === 'vessels' && /vein|venous|sinus/.test(name)) return '#3b67c9';
+  if (layer === 'vessels' && /lymph/.test(name)) return '#86c486';
   if (layer === 'bones' && /cartilage/.test(name)) return '#a9c9d9';
   if (layer === 'bones' && /tooth|incisor|canine|molar/.test(name)) return '#fffdf5';
-  if (layer === 'organs' && /lung|bronch/.test(name)) return '#e7a1a8';
-  if (layer === 'organs' && /liver|spleen/.test(name)) return '#9c3f35';
-  if (layer === 'organs' && /kidney/.test(name)) return '#a8493d';
+  if (layer === 'organs' && /lung|bronch/.test(name)) return '#e5a0a6';
+  if (layer === 'organs' && /liver|spleen/.test(name)) return '#8f3a31';
+  if (layer === 'organs' && /kidney/.test(name)) return '#a5473c';
+  if (layer === 'nerves' && /cornea|lens|vitreous|chamber/.test(name)) return '#cfe8f5';
+  if (layer === 'nerves' && /sclera|eyeball/.test(name)) return '#f4f1ea';
+  if (layer === 'nerves' && /iris/.test(name)) return '#6b4a2e';
+  if (layer === 'nerves' && /gyrus|gyri|lobe|cortex|cerebell|sulc/.test(name)) return '#e6b8b0';
   return LAYERS.find((x) => x.id === layer).color;
+}
+
+function surface(layer) {
+  if (layer === 'bones') return { roughness: 0.55, metalness: 0 };
+  if (layer === 'regions') return { roughness: 0.6, metalness: 0 };
+  if (layer === 'vessels' || layer === 'organs') return { roughness: 0.38, metalness: 0 };
+  return { roughness: 0.5, metalness: 0 };
 }
 
 // ---------- Layers ----------
@@ -97,46 +136,81 @@ function buildLayerUI() {
   }
 }
 
-async function ensureLayer(id) {
-  if (layerRoots[id]) return layerRoots[id];
+let loadingCount = 0;
+function showLoading(t) { loadingCount++; $('loading').textContent = t; $('loading').hidden = false; }
+function hideLoading() { if (--loadingCount <= 0) { loadingCount = 0; $('loading').hidden = true; } }
+
+const pending = {};
+function ensureLayer(id) {
+  if (layerRoots[id]) return Promise.resolve(layerRoots[id]);
+  if (pending[id]) return pending[id];
   const L = LAYERS.find((x) => x.id === id);
   showLoading(`Loading ${L.name}…`);
-  const gltf = await loader.loadAsync(`models/${id}.glb`);
-  const root = gltf.scene;
-  root.traverse((o) => {
-    const name = o.userData && o.userData.name;
-    if (name && PARTS[name]) { partObjects[name] = o; o.userData.partId = name; }
-  });
-  root.traverse((o) => {
-    if (o.isMesh) {
-      o.material = o.material.clone();
-      o.material.side = THREE.DoubleSide;
-      o.material.color.set(partColor(id, o));
-      o.material.roughness = 0.6; o.material.metalness = 0;
-      o.userData.baseColor = o.material.color.clone();
+  pending[id] = loader.loadAsync(`models/${id}.glb`, (e) => {
+    if (e.total) $('loading').textContent = `Loading ${L.name}… ${Math.round((e.loaded / e.total) * 100)}%`;
+  }).then((gltf) => {
+    const root = gltf.scene;
+    root.traverse((o) => {
+      const name = o.userData && o.userData.name;
+      if (name && PARTS[name]) { partObjects[name] = o; o.userData.partId = name; }
+    });
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      let p = o; while (p && !p.userData.partId) p = p.parent;
+      const pid = p ? p.userData.partId : null;
+      o.material = new THREE.MeshStandardMaterial({ color: partColor(id, pid), side: THREE.DoubleSide, ...surface(id) });
       o.userData.layer = id;
-    }
+    });
+    scene.add(root);
+    layerRoots[id] = root;
+    root.visible = L.on;
+    applyPrivate();
+    applyXray();
+    hideLoading();
+    if (!bodyBox) { bodyBox = new THREE.Box3().setFromObject(root); resetView(); }
+    needsRender = true;
+    return root;
   });
-  scene.add(root);
-  layerRoots[id] = root;
-  applyPrivate();
-  applyXray();
-  hideLoading();
-  if (!bodyBox) { bodyBox = new THREE.Box3().setFromObject(root); resetView(); }
-  return root;
+  return pending[id];
 }
 
 async function setLayer(id, on) {
   const L = LAYERS.find((x) => x.id === id);
   L.on = on; L.input.checked = on;
   if (on) await ensureLayer(id);
-  if (layerRoots[id]) layerRoots[id].visible = on;
+  if (layerRoots[id]) layerRoots[id].visible = L.on;
   needsRender = true;
 }
 
-// Skin regions painted as briefs (underwear) while private parts are hidden.
-const CLOTH = '#2f3e5c';
-const BRIEFS = /^(hypogastric region|inguinal region|anal region|gluteal region|gluteal fold|femoral triangle)$/i;
+function applyXray() {
+  const xray = $('xray').checked;
+  for (const id in layerRoots) {
+    const outer = id === 'regions' || id === 'muscles';
+    layerRoots[id].traverse((o) => {
+      if (!o.isMesh) return;
+      const t = xray && outer;
+      o.material.transparent = t;
+      o.material.opacity = t ? 0.22 : 1;
+      o.material.depthWrite = !t;
+      o.material.needsUpdate = true;
+    });
+  }
+  needsRender = true;
+}
+
+// ---------- Private parts and briefs ----------
+function makeCover() {
+  const ids = Object.keys(partObjects).filter((k) => PARTS[k][2] === 'regions' && /urogenital region|pubic hair/i.test(PARTS[k][0]));
+  if (!ids.length) return;
+  const box = new THREE.Box3();
+  for (const k of ids) box.expandByObject(partObjects[k]);
+  const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+  cover = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.MeshStandardMaterial({ color: CLOTH, roughness: 0.9 }));
+  cover.scale.set(s.x * 0.4, s.y * 0.48, s.z * 0.36);
+  cover.position.set(c.x, c.y + s.y * 0.08, c.z + s.z * 0.02);
+  layerRoots.regions.add(cover);
+}
+
 function paintBriefs(on) {
   for (const k in partObjects) {
     if (PARTS[k][2] !== 'regions' || !BRIEFS.test(PARTS[k][0])) continue;
@@ -148,22 +222,6 @@ function paintBriefs(on) {
   }
 }
 
-// A smooth cloth cover over the groin, shown on the skin layer when private parts are hidden.
-let cover = null;
-function makeCover() {
-  const ids = Object.keys(partObjects).filter((k) => PARTS[k][2] === 'regions' && /urogenital region|pubic hair/i.test(PARTS[k][0]));
-  if (!ids.length) return;
-  const box = new THREE.Box3();
-  for (const k of ids) box.expandByObject(partObjects[k]);
-  const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
-  cover = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32),
-    new THREE.MeshStandardMaterial({ color: CLOTH, roughness: 0.9 }));
-  cover.scale.set(s.x * 0.4, s.y * 0.48, s.z * 0.36);
-  cover.position.set(c.x, c.y + s.y * 0.08, c.z + s.z * 0.02);
-  cover.userData.layer = 'regions';
-  layerRoots.regions.add(cover);
-}
-
 function applyPrivate() {
   for (const id in partObjects) if (isPrivate(id)) partObjects[id].visible = showPrivate && !hidden.has(id);
   if (!cover && layerRoots.regions) makeCover();
@@ -173,187 +231,209 @@ function applyPrivate() {
   needsRender = true;
 }
 
-function applyXray() {
-  const xray = $('xray').checked;
-  for (const id in layerRoots) {
-    const outer = id === 'regions' || id === 'muscles';
-    layerRoots[id].traverse((o) => {
-      if (!o.isMesh) return;
-      o.material.transparent = xray && outer;
-      o.material.opacity = xray && outer ? 0.25 : 1;
-      o.material.depthWrite = !(xray && outer);
-      o.material.needsUpdate = true;
-    });
-  }
-  needsRender = true;
-}
-
 // ---------- Camera ----------
 function resetView() {
   if (!bodyBox) return;
   const c = bodyBox.getCenter(new THREE.Vector3());
   const s = bodyBox.getSize(new THREE.Vector3());
+  const aspect = Math.max(camera.aspect, 0.3);
+  const fit = (s.y / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (aspect < 0.8 ? 1.15 : 1.1);
   controls.target.copy(c);
-  camera.position.set(c.x, c.y, c.z + s.y * 1.7);
+  camera.position.set(c.x, c.y, c.z + fit);
   controls.update(); needsRender = true;
 }
 
-function focusOn(obj) { focusBox(new THREE.Box3().setFromObject(obj)); }
 function focusBox(box) {
+  if (box.isEmpty()) return;
   const c = box.getCenter(new THREE.Vector3());
-  const r = Math.max(box.getSize(new THREE.Vector3()).length(), 0.05);
+  const r = Math.max(box.getSize(new THREE.Vector3()).length(), 0.04);
   const dir = camera.position.clone().sub(controls.target).normalize();
   controls.target.copy(c);
-  camera.position.copy(c).add(dir.multiplyScalar(r * 2.2));
+  camera.position.copy(c).add(dir.multiplyScalar(r * (isMobile() ? 3.6 : 2.4)));
+  // On phones the info card covers the bottom: move the part a little higher on screen.
+  if (isMobile()) { const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion); controls.target.addScaledVector(up, -r * 0.28); }
   controls.update(); needsRender = true;
+}
+
+function focusSelection() {
+  const ids = groupSel.length ? groupSel : selected ? [selected] : [];
+  const box = new THREE.Box3();
+  for (const k of ids) if (partObjects[k] && partObjects[k].visible) box.expandByObject(partObjects[k]);
+  focusBox(box);
 }
 
 // ---------- Selection ----------
 function setHighlight(obj, on) {
   obj.traverse((o) => {
     if (!o.isMesh) return;
-    o.material.emissive = new THREE.Color(on ? '#1e88e5' : '#000000');
-    o.material.emissiveIntensity = on ? 0.9 : 0;
+    o.material.emissive.set(on ? '#1e88e5' : '#000000');
+    o.material.emissiveIntensity = on ? 0.75 : 0;
   });
 }
 
-let groupSel = [];
 function select(id, group = null) {
   if (selected && partObjects[selected]) setHighlight(partObjects[selected], false);
   for (const g of groupSel) if (partObjects[g]) setHighlight(partObjects[g], false);
-  groupSel = [];
-  selected = id;
+  groupSel = []; groupName = group; selected = id;
   if (group) {
-    groupSel = Object.keys(PARTS).filter((k) => PARTS[k][3].includes(group));
+    groupSel = Object.keys(PARTS).filter((k) => PARTS[k][3].includes(group) && (showPrivate || !isPrivate(k)));
     for (const g of groupSel) if (partObjects[g]) setHighlight(partObjects[g], true);
   } else if (id && partObjects[id]) setHighlight(partObjects[id], true);
   showInfo(id, group);
   needsRender = true;
 }
 
-function list(items) { return '<ul>' + items.map((t) => `<li>${esc(t)}</li>`).join('') + '</ul>'; }
-function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const list = (items) => '<ul>' + items.map((t) => `<li>${esc(t)}</li>`).join('') + '</ul>';
+const section = (cls, title, inner, open) => `<details class="${cls}"${open ? ' open' : ''}><summary>${title}</summary>${inner}</details>`;
 
 function showInfo(id, group = null) {
   const box = $('info');
-  if (!id) { box.hidden = true; return; }
-  const p = group ? [group, '', PARTS[id][2], PARTS[id][3].slice(0, PARTS[id][3].indexOf(group))] : PARTS[id];
+  if (!id) { box.classList.add('empty'); box.classList.remove('expanded'); return; }
+  const p = PARTS[id];
   const L = LAYERS.find((x) => x.id === p[2]);
   $('infoLayer').textContent = L.name;
   $('infoLayer').style.background = L.color;
-  $('infoName').textContent = group ? group : displayName(id);
-  $('infoPath').textContent = p[3].join(' › ');
+  $('infoName').textContent = group || displayName(id);
+  $('infoPath').textContent = (group ? p[3].slice(0, p[3].indexOf(group)) : p[3]).join(' › ');
 
-  const look = (t) => group ? (t[group.toLowerCase()] ? { key: group, value: t[group.toLowerCase()], own: true } : null) : lookup(t, id);
-  const h = look(HEALTH);
+  const h = group ? (HEALTH_INDEX[group.toLowerCase()] ? { name: group, hit: HEALTH_INDEX[group.toLowerCase()], own: true } : null) : lookup(HEALTH_INDEX, id, true);
+  const d = group ? (DESC[group.toLowerCase()] ? { name: group, hit: DESC[group.toLowerCase()] } : null) : lookup(DESC, id, false);
+  const v = h ? h.hit.value : null;
+  const topic = h ? h.hit.key : null;
+
+  $('infoSimple').textContent = v?.simple || (d ? d.hit.split('\n')[0] : 'Facts for this part are not added yet.');
   let html = '';
-  if (h) {
-    const v = h.value;
-    if (!h.own) html += `<p class="note">This is part of the <b>${esc(v.title || h.key)}</b>. Health facts below are for the ${esc(v.title || h.key)}.</p>`;
-    if (v.simple) html += `<p class="simple">${esc(v.simple)}</p>`;
-    if (v.diseases?.length) html += `<h3 class="dis">Common problems</h3>${list(v.diseases)}`;
-    if (v.care?.length) html += `<h3 class="care">How to take care</h3>${list(v.care)}`;
-    if (v.food?.length) html += `<h3 class="food">Good food</h3>${list(v.food)}`;
-    if (v.sources?.length) html += `<p class="src">Sources: ${v.sources.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a>`).join(' · ')}</p>`;
-  } else {
-    html += `<p class="note">Health facts for this part are not added yet.</p>`;
-  }
-  $('infoHealth').innerHTML = html;
-
-  const d = look(DESC);
-  $('infoDesc').innerHTML = d
-    ? `<h3>About ${esc(d.key)}</h3><p class="desc">${esc(d.value)}</p><p class="src">Text from Wikipedia via Z-Anatomy (CC BY-SA)</p>`
-    : '';
-  const wikiName = d ? d.key : p[0];
-  $('wikiLink').href = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(wikiName.replace(/ /g, '_'));
-  box.hidden = false;
+  if (h && !h.own) html += `<p class="note">This is part of the <b>${esc(topic)}</b>. The facts below are about the ${esc(topic)}.</p>`;
+  const desk = !isMobile();
+  if (v?.diseases?.length) html += section('s-dis', '⚠ Common problems', list(v.diseases), true);
+  if (v?.care?.length) html += section('s-care', '✓ How to take care', list(v.care), desk);
+  if (v?.food?.length) html += section('s-food', '🥕 Good food', list(v.food), desk);
+  if (v?.doctor?.length) html += section('s-doc', '✚ See a doctor if', list(v.doctor), desk);
+  if (d) html += section('s-about', `About ${esc(d.name)}`, `<p class="desc">${esc(d.hit)}</p><p class="src">Text from Wikipedia via Z-Anatomy (CC BY-SA) · <a href="https://en.wikipedia.org/wiki/${encodeURIComponent(d.name.replace(/ /g, '_'))}" target="_blank" rel="noopener">Read more</a></p>`, !v && desk);
+  if (v?.sources?.length) html += `<p class="src">Sources: ${v.sources.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(new URL(u).hostname.replace('www.', ''))}</a>`).join(' · ')}<br>For learning only, not medical advice.</p>`;
+  $('infoBody').innerHTML = html;
+  $('wikiLink').href = 'https://en.wikipedia.org/wiki/' + encodeURIComponent((d ? d.name : p[0]).replace(/ /g, '_'));
+  $('infoMore').hidden = !html;
+  box.classList.remove('empty', 'expanded');
   box.scrollTop = 0;
 }
+
+// ---------- Info sheet: tap or swipe to expand (phones) ----------
+function setExpanded(on) { $('info').classList.toggle('expanded', on); if (!on) $('info').scrollTop = 0; }
+$('infoHandle').addEventListener('click', () => setExpanded(!$('info').classList.contains('expanded')));
+$('infoMore').addEventListener('click', () => setExpanded(true));
+document.querySelector('#info .peek').addEventListener('click', () => { if (isMobile()) setExpanded(true); });
+let sy = null;
+$('info').addEventListener('touchstart', (e) => { sy = e.touches[0].clientY; }, { passive: true });
+$('info').addEventListener('touchend', (e) => {
+  if (sy === null) return;
+  const dy = e.changedTouches[0].clientY - sy; sy = null;
+  const info = $('info');
+  if (dy < -40) setExpanded(true);
+  else if (dy > 50 && info.scrollTop <= 0) info.classList.contains('expanded') ? setExpanded(false) : select(null);
+}, { passive: true });
 
 // ---------- Picking (tap vs drag) ----------
 const ray = new THREE.Raycaster();
 let down = null;
-canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
+canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: Date.now() }; });
 canvas.addEventListener('pointerup', (e) => {
-  if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
+  if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8 || Date.now() - down.t > 500) return;
+  closeLayers();
   select(pickAt(e.clientX, e.clientY));
 });
 function pickAt(x, y) {
   const r = canvas.getBoundingClientRect();
-  const e = { clientX: x, clientY: y };
-  const m = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  const m = new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(m, camera);
-  const targets = Object.values(layerRoots).filter((g) => g.visible);
   const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  const targets = Object.values(layerRoots).filter((g) => g.visible);
   const hits = ray.intersectObjects(targets, true).filter((h) => shown(h.object) && !(h.object.material.transparent && h.object.material.opacity < 0.5));
-  if (!hits.length) return null;
-  let o = hits[0].object;
-  while (o && !o.userData.partId) o = o.parent;
-  return o ? o.userData.partId : null;
+  for (const h of hits) {
+    let o = h.object; while (o && !o.userData.partId) o = o.parent;
+    if (o) return o.userData.partId;
+  }
+  return null;
 }
 
 // ---------- Search ----------
 function fillNames() {
   const seen = new Set(), dl = $('names');
   dl.innerHTML = '';
+  const add = (n) => { if (seen.has(n)) return; seen.add(n); const o = document.createElement('option'); o.value = n; dl.appendChild(o); };
+  for (const v of Object.values(HEALTH_INDEX)) add(v.key);
   for (const id in PARTS) {
     if (isPrivate(id) && !showPrivate) continue;
-    const n = displayName(id); if (seen.has(n)) continue; seen.add(n);
-    const opt = document.createElement('option'); opt.value = n; dl.appendChild(opt);
-  }
-  for (const id in PARTS) for (const g of PARTS[id][3]) {
-    if (isPrivate(id) && !showPrivate) continue;
-    if (seen.has(g)) continue; seen.add(g);
-    const opt = document.createElement('option'); opt.value = g; dl.appendChild(opt);
+    add(PARTS[id][0]);
+    for (const g of PARTS[id][3]) add(g);
   }
 }
 
-function buildSearch() {
-  fillNames();
-  $('search').addEventListener('change', async (e) => {
-    const q = e.target.value.trim().toLowerCase(); if (!q) return;
-    const keys = Object.keys(PARTS).filter((k) => showPrivate || !isPrivate(k));
-    let id = keys.find((k) => displayName(k).toLowerCase() === q) || keys.find((k) => PARTS[k][0].toLowerCase() === q);
-    let group = null;
-    if (!id) {
-      id = keys.find((k) => PARTS[k][3].some((g) => g.toLowerCase() === q));
-      if (id) group = PARTS[id][3].find((g) => g.toLowerCase() === q);
-    }
-    if (!id) id = keys.find((k) => displayName(k).toLowerCase().includes(q));
-    if (!id) { alert('No part found with that name.'); return; }
-    const members = group ? keys.filter((k) => PARTS[k][3].includes(group)) : [id];
-    // Turn on the layers we need, and turn off outer layers that would block the view.
-    const DEPTH = { regions: 0, muscles: 1, bones: 2, joints: 2, organs: 3, vessels: 3, nerves: 3, lymph: 3 };
-    const need = new Set(members.map((k) => PARTS[k][2]));
-    const deepest = Math.min(...[...need].map((L) => DEPTH[L]));
-    for (const L of LAYERS) if (L.on && DEPTH[L.id] < deepest && !need.has(L.id)) await setLayer(L.id, false);
-    for (const L of need) await setLayer(L, true);
-    select(id, group);
-    const bb = new THREE.Box3();
-    for (const k of members) if (partObjects[k]) bb.expandByObject(partObjects[k]);
-    focusBox(bb);
-  });
+async function runSearch(q) {
+  q = q.trim().toLowerCase(); if (!q) return;
+  const keys = Object.keys(PARTS).filter((k) => showPrivate || !isPrivate(k));
+  // A health topic name (e.g. "Eye") searches its first matching group or part name.
+  const topic = HEALTH_INDEX[q];
+  const names = topic ? [q, ...(topic.value.match || []).map((m) => m.toLowerCase())] : [q];
+  let id = null, group = null;
+  for (const n of names) {
+    id = keys.find((k) => displayName(k).toLowerCase() === n) || keys.find((k) => PARTS[k][0].toLowerCase() === n);
+    if (id) break;
+    id = keys.find((k) => PARTS[k][3].some((g) => g.toLowerCase() === n));
+    if (id) { group = PARTS[id][3].find((g) => g.toLowerCase() === n); break; }
+  }
+  if (!id) id = keys.find((k) => displayName(k).toLowerCase().includes(q));
+  if (!id) { alert('No part found with that name.'); return; }
+  const members = group ? keys.filter((k) => PARTS[k][3].includes(group)) : [id];
+  const need = new Set(members.map((k) => PARTS[k][2]));
+  const deepest = Math.min(...[...need].map((L) => DEPTH[L]));
+  for (const L of LAYERS) if (L.on && DEPTH[L.id] < deepest && !need.has(L.id)) await setLayer(L.id, false);
+  for (const L of need) await setLayer(L, true);
+  select(id, group);
+  focusSelection();
+  $('search').blur();
+  document.querySelector('header').classList.remove('searching');
 }
+
+$('search').addEventListener('change', (e) => runSearch(e.target.value));
+$('search').addEventListener('keydown', (e) => { if (e.key === 'Enter') runSearch(e.target.value); });
+$('searchBtn').addEventListener('click', () => {
+  const h = document.querySelector('header');
+  h.classList.toggle('searching');
+  if (h.classList.contains('searching')) { $('search').value = ''; $('search').focus(); }
+});
 
 // ---------- Buttons ----------
-$('closeInfo').onclick = () => select(null);
-$('hidePart').onclick = () => {
-  const ids = groupSel.length ? groupSel : [selected];
+function hideSelected() {
+  const ids = groupSel.length ? groupSel : selected ? [selected] : [];
   for (const id of ids) if (partObjects[id]) { partObjects[id].visible = false; hidden.add(id); }
   select(null);
-};
-$('showAll').onclick = () => {
+}
+function showAllHidden() {
   for (const id of hidden) partObjects[id].visible = showPrivate || !isPrivate(id);
   hidden.clear(); needsRender = true;
-};
-$('privateToggle').onchange = (e) => { showPrivate = e.target.checked; applyPrivate(); fillNames(); };
+}
+function openLayers() { $('layers').classList.add('open'); $('tbLayers').classList.add('on'); }
+function closeLayers() { $('layers').classList.remove('open'); $('tbLayers').classList.remove('on'); }
+
+$('closeInfo').onclick = () => select(null);
+$('hidePart').onclick = hideSelected;
+$('showAll').onclick = showAllHidden;
 $('resetView').onclick = resetView;
 $('xray').onchange = applyXray;
+$('privateToggle').onchange = (e) => { showPrivate = e.target.checked; applyPrivate(); fillNames(); };
+$('tbLayers').onclick = () => ($('layers').classList.contains('open') ? closeLayers() : openLayers());
+$('layersDone').onclick = closeLayers;
+$('tbHide').onclick = () => { if (selected) hideSelected(); else if (hidden.size) showAllHidden(); };
+$('tbFocus').onclick = () => { if (selected) focusSelection(); };
+$('tbReset').onclick = () => { showAllHidden(); select(null); resetView(); };
 
 // ---------- Render loop ----------
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
-  if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) {
+  const pr = renderer.getPixelRatio();
+  if (canvas.width !== Math.floor(w * pr) || canvas.height !== Math.floor(h * pr)) {
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); needsRender = true;
   }
 }
@@ -364,9 +444,6 @@ function loop() {
   controls.update();
   if (needsRender) { renderer.render(scene, camera); needsRender = false; }
 }
-let loadingCount = 0;
-function showLoading(t) { loadingCount++; $('loading').textContent = t; $('loading').hidden = false; }
-function hideLoading() { if (--loadingCount <= 0) { loadingCount = 0; $('loading').hidden = true; } }
 
 // ---------- Start ----------
 (async function start() {
@@ -374,10 +451,13 @@ function hideLoading() { if (--loadingCount <= 0) { loadingCount = 0; $('loading
   [PARTS, DESC, HEALTH] = await Promise.all([
     loadJSON('data/parts.json'), loadJSON('data/descriptions.json'), loadJSON('data/health.json'),
   ]);
+  buildHealthIndex();
   hideLoading();
   buildLayerUI();
-  buildSearch();
+  fillNames();
+  resize();
   loop();
   for (const L of LAYERS) if (L.on) await ensureLayer(L.id);
-  window.atlas = { pickAt, select, setLayer, focusOn, partObjects, PARTS, camera, controls, render: () => { renderer.render(scene, camera); } };
+  window.atlas = { pickAt, select, setLayer, focusSelection, partObjects, PARTS, camera, controls, runSearch,
+    render: () => renderer.render(scene, camera) };
 })();

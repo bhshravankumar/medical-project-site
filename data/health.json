@@ -1,6 +1,53 @@
 {
-  "_how_to_add": "Copy one block below, change the key to the part name in small letters (the same name the site shows), and fill every field. Always add a source link. Ask a parent to check before publishing.",
-
+  "_how_to_add": "See README.md. Copy the 'eye' block, change the key and every field. 'match' lists the names on the site that should show this entry (part or group names, or layer:muscles for a whole layer). Always add sources. Ask a parent to check before publishing.",
+  "eye": {
+    "title": "Eye",
+    "match": [
+      "Eye",
+      "Eyeball",
+      "Orbital region",
+      "Eyelashes"
+    ],
+    "simple": "Your eyes let you see. Light enters through the clear front (the cornea), the lens focuses it on the retina at the back, and the brain turns it into pictures.",
+    "diseases": [
+      "Short sight (myopia) and other refractive errors: things look blurry. Glasses fix most of these.",
+      "Conjunctivitis (pink eye): red, itchy, watery or sticky eyes from an infection or allergy.",
+      "Cataract: the lens becomes cloudy, mostly in older people. A simple operation can fix it.",
+      "Glaucoma: pressure damages the nerve of the eye. Often no early signs, so regular checks matter.",
+      "Diabetic retinopathy: diabetes damages the retina.",
+      "Night blindness: hard to see in dim light, an early sign of too little vitamin A."
+    ],
+    "care": [
+      "Get your eyes tested, and wear your glasses if you need them.",
+      "Take screen breaks: every 20 minutes, look at something far away for 20 seconds.",
+      "Do not rub your eyes, and wash your hands often.",
+      "Do not share towels, pillows, kajal or eye drops.",
+      "Wear sunglasses in bright sun, and safety glasses for crackers and work with tools.",
+      "Read in good light and spend time playing outdoors."
+    ],
+    "food": [
+      "Carrots, pumpkin, papaya and mango (vitamin A)",
+      "Green leafy vegetables like spinach (palak) and drumstick leaves (munaga aaku)",
+      "Eggs, milk and fish",
+      "Fruits like amla, oranges and guava"
+    ],
+    "doctor": [
+      "Sudden loss of sight, or seeing flashes, wavy lines or a dark curtain",
+      "Strong eye pain, or pain when looking at light",
+      "A chemical splash in the eye: keep rinsing with clean water and go to a hospital at once",
+      "Something sharp hit or entered the eye",
+      "A red eye that is not better in about a week",
+      "A newborn baby with red or sticky eyes",
+      "Trouble seeing the board in class"
+    ],
+    "sources": [
+      "https://www.who.int/news-room/fact-sheets/detail/blindness-and-visual-impairment",
+      "https://www.nhs.uk/conditions/conjunctivitis/",
+      "https://www.nhs.uk/symptoms/eye-pain/",
+      "https://www.nhs.uk/conditions/eye-injuries/",
+      "https://www.who.int/data/nutrition/nlis/info/vitamin-a-deficiency"
+    ]
+  },
   "heart": {
     "title": "Heart",
     "simple": "Your heart is a strong muscle about the size of your fist. It pumps blood all day and night, carrying oxygen and food to every part of your body.",
@@ -28,7 +75,6 @@
       "https://www.who.int/news-room/fact-sheets/detail/cardiovascular-diseases-(cvds)"
     ]
   },
-
   "lungs": {
     "title": "Lungs",
     "simple": "You have two lungs in your chest. When you breathe in, they take oxygen from the air into your blood. When you breathe out, they remove carbon dioxide.",
@@ -53,9 +99,13 @@
     ],
     "sources": [
       "https://medlineplus.gov/lungdiseases.html"
+    ],
+    "match": [
+      "Lungs",
+      "Left lung",
+      "Right lung"
     ]
   },
-
   "liver": {
     "title": "Liver",
     "simple": "The liver is the biggest organ inside your body, on the right side under the ribs. It cleans the blood, makes bile to digest fat, and stores energy.",
@@ -81,7 +131,6 @@
       "https://medlineplus.gov/liverdiseases.html"
     ]
   },
-
   "brain": {
     "title": "Brain",
     "simple": "Your brain is the control center of your body. It helps you think, learn, remember, feel, and move. It sends messages through nerves to every part of you.",
@@ -110,7 +159,6 @@
       "https://www.who.int/news-room/fact-sheets/detail/cardiovascular-diseases-(cvds)"
     ]
   },
-
   "femur": {
     "title": "Femur (thigh bone)",
     "simple": "The femur is the longest and strongest bone in your body. It runs from your hip to your knee and helps you stand, walk, run and jump.",

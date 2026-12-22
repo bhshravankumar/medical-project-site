@@ -15,7 +15,7 @@ its common problems, how to take care of it, and good food for it.
 | `style.css` | Colours and layout | Yes, to change the look |
 | `app.js` | The 3D viewer code | Only for new features |
 | `models/` | 8 body layers as 3D files (`.glb`) | **No** |
-| `data/health.json` | Diseases, care, food for each part | **Yes, this is your main job** |
+| `data/health.json` | Diseases, care, food, doctor signs for each topic | **Yes, this is your main job** |
 | `data/descriptions.json` | "About" text from Wikipedia (via Z-Anatomy) | No |
 | `data/parts.json` | List of all 3,166 parts and their groups | No |
 | `lib/three/` | three.js 3D library | No |
@@ -27,38 +27,45 @@ Heart & blood vessels · Brain & nerves · Lymph system
 
 ---
 
-## How to add health facts for a part (main job)
+## How to add health facts for a topic (main job)
+
+Each **topic** (like Eye, Kidney, Hand) is one block in `data/health.json`.
+One topic covers many small parts: tapping any tiny part of the eye shows the **Eye** facts,
+because the site looks up the part's own name first, then its groups, then its whole layer.
 
 1. Open the site and tap the part, for example the **Kidney**.
-2. Note its name exactly as the site shows it (without "(left)" / "(right)").
+2. Look at its name and the grey line under it (its groups), e.g. `Urinary system › Kidney`.
 3. Open `data/health.json` on GitHub and click the ✏️ pencil (Edit).
-4. Copy the whole `"femur": { ... },` block and paste it below.
-5. Change the key to the part name in **small letters**, e.g. `"kidney"`.
-6. Fill in:
-   - `title`: the name to show
-   - `simple`: 1 to 3 easy sentences: what it is and what it does
-   - `diseases`: common problems, one short line each
-   - `care`: how to keep it healthy
-   - `food`: good foods for it (Indian foods are great!)
-   - `sources`: the web pages you used (WHO, NHS, MedlinePlus, NCERT)
-7. Click **Commit changes**. The site updates in 1 to 5 minutes.
+4. Copy the whole `"eye": { ... },` block and paste it below.
+5. Change the key to the topic in small letters, e.g. `"kidney"`, and fill every field:
 
-### Tips
-- You can add facts for a **group**, like `"lungs"` or `"heart"`. Then every small
-  part inside that group (like one lung segment) shows the group's facts.
-- To find group names, tap a part and look at the grey line under its name,
-  e.g. `Bones of lower limb › Bones of free part of lower limb`.
-- Keep commas right! Each block ends with `},` except the very last one, which ends with `}`.
-  If the site stops loading, check your commas and quotes at https://jsonlint.com
-- Use trusted sources only. Never copy whole paragraphs; write in your own words.
+| Field | What to write |
+|---|---|
+| `title` | Name to show, e.g. `Kidney` |
+| `match` | Names on the site that should show this topic: part names or group names exactly as the site shows them, e.g. `["Kidney", "Renal pelvis"]`. Use `"layer:muscles"` to cover a whole layer (`regions`, `muscles`, `bones`, `joints`, `organs`, `vessels`, `nerves`, `lymph`). |
+| `simple` | 1 to 3 easy sentences: what it is and what it does |
+| `diseases` | Common problems, one short line each |
+| `care` | How to keep it healthy |
+| `food` | Good foods (Indian foods are great!) |
+| `doctor` | Danger signs: when to see a doctor quickly |
+| `sources` | Web pages you used (WHO, NHS, MedlinePlus, NCERT) |
+
+6. Click **Commit changes**. The site updates in 1 to 5 minutes.
+7. Open the site on a phone and check how it looks.
+
+### Rules
+- Write in your own words. Never copy paragraphs from websites.
+- Use trusted sources only, and list them.
+- Keep commas right: each block ends with `},` except the last, which ends with `}`.
+  If the site stops loading, paste the file into https://jsonlint.com to find the mistake.
 - Ask a parent to read new facts before publishing.
 
-### Ideas for parts to add next
-Kidney, Stomach, Small intestine, Large intestine, Pancreas, Spleen, Eye, Tongue,
-Teeth, Skull, Spine (Vertebral column), Ribs, Biceps, Quadriceps, Diaphragm,
-Spinal cord, Thyroid gland, Skin.
-
----
+### Topics to add next
+**Head:** Brain ✔, Skull, Ear, Nose, Mouth, Teeth, Tongue, Throat, Thyroid
+**Chest:** Heart ✔, Lungs ✔, Ribs, Diaphragm, Blood vessels
+**Belly:** Stomach, Liver ✔, Gallbladder, Pancreas, Small intestine, Large intestine, Appendix, Kidney, Bladder, Spleen
+**Arms and legs:** Hand, Arm, Shoulder, Spine, Hip, Femur ✔, Knee, Leg, Foot
+**Whole body (use `layer:`):** Skin, Muscles, Bones, Joints, Nerves, Lymph system
 
 ## Ideas for later
 - A quiz: "Tap the liver!"

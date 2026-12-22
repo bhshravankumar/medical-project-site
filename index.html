@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1720">
   <title>Human Body Atlas</title>
   <meta name="description" content="Explore the human body in 3D: bones, muscles, organs, blood vessels and nerves. Tap a part to learn what it does and how to keep it healthy.">
   <link rel="icon" href="favicon.svg">
@@ -19,39 +20,58 @@
 <body>
   <header>
     <h1>Human Body Atlas</h1>
-    <div class="search">
-      <input id="search" type="search" placeholder="Search a part, e.g. heart, femur" autocomplete="off" list="names">
+    <div class="search" id="searchBox">
+      <input id="search" type="search" placeholder="Search: heart, eye, femur…" autocomplete="off" list="names" enterkeyhint="search">
       <datalist id="names"></datalist>
     </div>
+    <button id="searchBtn" class="icon only-mobile" aria-label="Search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    </button>
   </header>
 
-  <aside id="layers">
+  <aside id="layers" aria-label="Layers">
+    <div class="sheet-handle only-mobile"></div>
     <h2>Layers</h2>
     <div id="layerList"></div>
     <label class="opt"><input type="checkbox" id="xray"> See-through mode</label>
     <label class="opt"><input type="checkbox" id="privateToggle"> Show reproductive organs</label>
-    <button id="showAll">Show hidden parts</button>
-    <button id="resetView">Reset view</button>
+    <div class="side-buttons only-desktop">
+      <button id="showAll">Show hidden parts</button>
+      <button id="resetView">Reset view</button>
+    </div>
+    <button id="layersDone" class="only-mobile wide">Done</button>
   </aside>
 
   <main id="viewer">
     <canvas id="c"></canvas>
-    <div id="loading">Loading…</div>
-    <div id="hint">Drag to turn · Pinch or scroll to zoom · Tap a part to learn about it</div>
+    <div id="loading" role="status">Loading…</div>
+    <div id="hint">Drag to turn · Pinch to zoom · Tap a part</div>
   </main>
 
-  <section id="info" hidden>
-    <button id="closeInfo" aria-label="Close">×</button>
-    <p id="infoLayer" class="tag"></p>
-    <h2 id="infoName"></h2>
-    <p id="infoPath" class="path"></p>
-    <div id="infoHealth"></div>
-    <div id="infoDesc"></div>
-    <div class="actions">
+  <section id="info" class="empty" aria-live="polite">
+    <div class="sheet-handle" id="infoHandle"></div>
+    <button id="closeInfo" class="icon" aria-label="Close">×</button>
+    <p class="placeholder">Tap any part of the body to see what it is, common problems, how to take care of it, and good food for it.</p>
+    <div class="peek">
+      <span id="infoLayer" class="tag"></span>
+      <h2 id="infoName"></h2>
+      <p id="infoPath" class="path"></p>
+      <p id="infoSimple" class="simple"></p>
+      <p id="infoMore" class="more only-mobile">Swipe up for problems, care and food ⌃</p>
+    </div>
+    <div id="infoBody"></div>
+    <div class="actions only-desktop">
       <button id="hidePart">Hide this part</button>
       <a id="wikiLink" target="_blank" rel="noopener">Read more on Wikipedia</a>
     </div>
   </section>
+
+  <nav id="toolbar" class="only-mobile" aria-label="Tools">
+    <button id="tbLayers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></svg>Layers</button>
+    <button id="tbHide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-2.6 3.2M6.4 6.4C4.1 8 3 12 3 12s4 6 9 6a8.8 8.8 0 0 0 4.2-1"/></svg>Hide</button>
+    <button id="tbFocus"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg>Focus</button>
+    <button id="tbReset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Reset</button>
+  </nav>
 
   <footer>
     For learning only. Not medical advice: see a doctor for any health problem.
