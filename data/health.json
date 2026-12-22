@@ -1,0 +1,139 @@
+{
+  "_how_to_add": "Copy one block below, change the key to the part name in small letters (the same name the site shows), and fill every field. Always add a source link. Ask a parent to check before publishing.",
+
+  "heart": {
+    "title": "Heart",
+    "simple": "Your heart is a strong muscle about the size of your fist. It pumps blood all day and night, carrying oxygen and food to every part of your body.",
+    "diseases": [
+      "Coronary heart disease: the blood vessels that feed the heart muscle get narrow because of fatty build-up.",
+      "Heart attack: blood flow to part of the heart is suddenly blocked.",
+      "High blood pressure: makes the heart work too hard and raises the risk of heart attack and stroke.",
+      "Rheumatic heart disease: heart valves get damaged after an untreated strep throat infection.",
+      "Congenital heart disease: a heart problem a baby is born with."
+    ],
+    "care": [
+      "Be active every day: play, walk, cycle or do sports.",
+      "Never smoke or chew tobacco, and stay away from alcohol.",
+      "Get a sore throat with fever checked by a doctor, because untreated strep throat can harm heart valves.",
+      "Sleep well and manage stress.",
+      "Adults should check blood pressure regularly."
+    ],
+    "food": [
+      "Fruits and vegetables every day",
+      "Whole grains like brown rice, millets (ragi, jowar) and whole wheat roti",
+      "Dal, beans and nuts",
+      "Less salt, less sugar, and fewer fried and packaged foods"
+    ],
+    "sources": [
+      "https://www.who.int/news-room/fact-sheets/detail/cardiovascular-diseases-(cvds)"
+    ]
+  },
+
+  "lungs": {
+    "title": "Lungs",
+    "simple": "You have two lungs in your chest. When you breathe in, they take oxygen from the air into your blood. When you breathe out, they remove carbon dioxide.",
+    "diseases": [
+      "Asthma: the airways get swollen and narrow, making breathing hard.",
+      "Pneumonia: an infection that fills the small air sacs with fluid.",
+      "Tuberculosis (TB): a bacterial infection that spreads through the air; it can be cured with full treatment.",
+      "COPD: long-term lung damage, mostly from smoking and smoke from cooking fires.",
+      "Lung cancer: most often linked to smoking."
+    ],
+    "care": [
+      "Never smoke, and avoid other people's smoke.",
+      "Avoid smoke and dust; use a mask on high pollution days.",
+      "Exercise to keep the lungs strong.",
+      "Get vaccines on time, and see a doctor for a cough that lasts more than two weeks.",
+      "Wash hands to prevent infections."
+    ],
+    "food": [
+      "Fruits and vegetables rich in vitamin C, like amla, guava and oranges",
+      "Enough water through the day",
+      "Protein from dal, eggs, milk or fish to help the body fight infection"
+    ],
+    "sources": [
+      "https://medlineplus.gov/lungdiseases.html"
+    ]
+  },
+
+  "liver": {
+    "title": "Liver",
+    "simple": "The liver is the biggest organ inside your body, on the right side under the ribs. It cleans the blood, makes bile to digest fat, and stores energy.",
+    "diseases": [
+      "Hepatitis: swelling of the liver, often caused by viruses (hepatitis A, B, C, E).",
+      "Fatty liver disease: too much fat builds up in the liver.",
+      "Cirrhosis: long-term scarring of the liver.",
+      "Jaundice: yellow skin and eyes; it is a sign that the liver needs a check-up."
+    ],
+    "care": [
+      "Drink clean, boiled or filtered water and eat clean food to avoid hepatitis A and E.",
+      "Get the hepatitis B vaccine.",
+      "Never drink alcohol.",
+      "Do not take extra medicines without a doctor's advice.",
+      "Stay active and keep a healthy weight."
+    ],
+    "food": [
+      "Vegetables, fruits and whole grains",
+      "Less sugar, sweet drinks and fried food",
+      "Home-cooked food more often than junk food"
+    ],
+    "sources": [
+      "https://medlineplus.gov/liverdiseases.html"
+    ]
+  },
+
+  "brain": {
+    "title": "Brain",
+    "simple": "Your brain is the control center of your body. It helps you think, learn, remember, feel, and move. It sends messages through nerves to every part of you.",
+    "diseases": [
+      "Stroke: blood flow to part of the brain stops, from a blocked or burst blood vessel.",
+      "Epilepsy: repeated seizures (fits).",
+      "Concussion: a brain injury from a hit to the head.",
+      "Meningitis: an infection of the covering of the brain.",
+      "Migraine: strong, repeated headaches."
+    ],
+    "care": [
+      "Always wear a helmet on a bike or scooter, and a seat belt in a car.",
+      "Sleep 8 to 10 hours (teens) every night.",
+      "Keep learning: read, solve puzzles, play music.",
+      "Exercise, and spend time with family and friends.",
+      "Talk to a trusted adult if you feel sad or stressed for a long time."
+    ],
+    "food": [
+      "Fish, walnuts and flax seeds",
+      "Green leafy vegetables",
+      "Eggs, milk and dal",
+      "Regular meals, especially breakfast, and enough water"
+    ],
+    "sources": [
+      "https://medlineplus.gov/braindiseases.html",
+      "https://www.who.int/news-room/fact-sheets/detail/cardiovascular-diseases-(cvds)"
+    ]
+  },
+
+  "femur": {
+    "title": "Femur (thigh bone)",
+    "simple": "The femur is the longest and strongest bone in your body. It runs from your hip to your knee and helps you stand, walk, run and jump.",
+    "diseases": [
+      "Fracture: a broken bone, usually from a fall or accident.",
+      "Osteoporosis: bones become weak and break easily, mostly in older people.",
+      "Rickets: soft, weak bones in children from too little vitamin D.",
+      "Arthritis of the hip or knee: pain and stiffness in the joints at each end of the femur."
+    ],
+    "care": [
+      "Do weight-bearing exercise like walking, running, skipping and dancing.",
+      "Get some sunlight on your skin for vitamin D.",
+      "Wear safety gear in sports and avoid risky stunts.",
+      "Never smoke or drink alcohol, because they weaken bones."
+    ],
+    "food": [
+      "Milk, curd, paneer and ragi for calcium",
+      "Green leafy vegetables and sesame seeds (til)",
+      "Eggs and fish for vitamin D",
+      "Enough protein from dal and pulses"
+    ],
+    "sources": [
+      "https://www.nhs.uk/conditions/osteoporosis/prevention/"
+    ]
+  }
+}

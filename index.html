@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Human Body Atlas</title>
+  <meta name="description" content="Explore the human body in 3D: bones, muscles, organs, blood vessels and nerves. Tap a part to learn what it does and how to keep it healthy.">
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./lib/three/build/three.module.js",
+      "three/addons/": "./lib/three/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header>
+    <h1>Human Body Atlas</h1>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search a part, e.g. heart, femur" autocomplete="off" list="names">
+      <datalist id="names"></datalist>
+    </div>
+  </header>
+
+  <aside id="layers">
+    <h2>Layers</h2>
+    <div id="layerList"></div>
+    <label class="opt"><input type="checkbox" id="xray"> See-through mode</label>
+    <button id="showAll">Show hidden parts</button>
+    <button id="resetView">Reset view</button>
+  </aside>
+
+  <main id="viewer">
+    <canvas id="c"></canvas>
+    <div id="loading">Loading…</div>
+    <div id="hint">Drag to turn · Pinch or scroll to zoom · Tap a part to learn about it</div>
+  </main>
+
+  <section id="info" hidden>
+    <button id="closeInfo" aria-label="Close">×</button>
+    <p id="infoLayer" class="tag"></p>
+    <h2 id="infoName"></h2>
+    <p id="infoPath" class="path"></p>
+    <div id="infoHealth"></div>
+    <div id="infoDesc"></div>
+    <div class="actions">
+      <button id="hidePart">Hide this part</button>
+      <a id="wikiLink" target="_blank" rel="noopener">Read more on Wikipedia</a>
+    </div>
+  </section>
+
+  <footer>
+    For learning only. Not medical advice: see a doctor for any health problem.
+    · 3D models: <a href="https://www.z-anatomy.com/" target="_blank" rel="noopener">Z-Anatomy</a>, based on BodyParts3D, CC BY-SA 4.0
+    · <a href="credits.html">Credits &amp; license</a>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
