@@ -99,6 +99,8 @@ function lookup(table, id, withLayer) {
 // ---------- Colours ----------
 function partColor(layer, id) {
   const name = id ? PARTS[id][0].toLowerCase() : '';
+  if (layer === 'regions' && /hair|eyelash/.test(name)) return '#2a1c13';
+  if (layer === 'regions' && /nail plate/.test(name)) return '#f0cfc4';
   if (layer === 'vessels' && /vein|venous|sinus/.test(name)) return '#3b67c9';
   if (layer === 'vessels' && /lymph/.test(name)) return '#86c486';
   if (layer === 'bones' && /cartilage/.test(name)) return '#a9c9d9';
@@ -115,7 +117,7 @@ function partColor(layer, id) {
 
 function surface(layer) {
   if (layer === 'bones') return { roughness: 0.55, metalness: 0 };
-  if (layer === 'regions') return { roughness: 0.6, metalness: 0 };
+  if (layer === 'regions') return { roughness: 0.62, metalness: 0 };
   if (layer === 'vessels' || layer === 'organs') return { roughness: 0.38, metalness: 0 };
   return { roughness: 0.5, metalness: 0 };
 }
@@ -272,6 +274,7 @@ function setHighlight(obj, on) {
 }
 
 function select(id, group = null) {
+  if (hovered) { const h = hovered; hovered = null; if (partObjects[h]) setGlow(partObjects[h], false); }
   if (selected && partObjects[selected]) setHighlight(partObjects[selected], false);
   for (const g of groupSel) if (partObjects[g]) setHighlight(partObjects[g], false);
   groupSel = []; groupName = group; selected = id;
@@ -334,16 +337,40 @@ $('info').addEventListener('touchend', (e) => {
   else if (dy > 50 && info.scrollTop <= 0) info.classList.contains('expanded') ? setExpanded(false) : select(null);
 }, { passive: true });
 
-// ---------- Picking (tap vs drag) ----------
+// ---------- Picking: hover (mouse), tap, and touch-and-hold (phones) ----------
 const ray = new THREE.Raycaster();
-let down = null;
-canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: Date.now() }; });
-canvas.addEventListener('pointerup', (e) => {
-  if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8 || Date.now() - down.t > 500) return;
-  closeLayers();
-  select(pickAt(e.clientX, e.clientY));
-});
-function pickAt(x, y) {
+const tip = $('tip');
+let hovered = null;
+
+const isSelectedId = (id) => (groupSel.length ? groupSel.includes(id) : id === selected);
+function setGlow(obj, on) {
+  obj.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material.emissive.set(on ? '#4fc3f7' : '#000000');
+    o.material.emissiveIntensity = on ? 0.35 : 0;
+  });
+}
+function setHover(id) {
+  if (id === hovered) return;
+  if (hovered && partObjects[hovered] && !isSelectedId(hovered)) setGlow(partObjects[hovered], false);
+  hovered = id;
+  if (id && partObjects[id] && !isSelectedId(id)) setGlow(partObjects[id], true);
+  canvas.style.cursor = id ? 'pointer' : '';
+  needsRender = true;
+}
+function showTip(id, x, y, ms) {
+  clearTimeout(showTip.t);
+  if (!id) { tip.hidden = true; return; }
+  const r = $('viewer').getBoundingClientRect();
+  tip.textContent = displayName(id);
+  tip.hidden = false;
+  const w = tip.offsetWidth;
+  tip.style.left = Math.min(Math.max(x - r.left - w / 2, 6), r.width - w - 6) + 'px';
+  tip.style.top = Math.max(y - r.top - 56, 6) + 'px';
+  if (ms) showTip.t = setTimeout(() => { tip.hidden = true; }, ms);
+}
+
+function pickExact(x, y) {
   const r = canvas.getBoundingClientRect();
   const m = new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(m, camera);
@@ -356,6 +383,72 @@ function pickAt(x, y) {
   }
   return null;
 }
+// If the finger lands just beside a small part, look a little around the point.
+function pickAt(x, y, forgiving = false) {
+  let id = pickExact(x, y);
+  if (id || !forgiving) return id;
+  for (const rad of [8, 16]) for (let a = 0; a < 8; a++) {
+    id = pickExact(x + rad * Math.cos(a * Math.PI / 4), y + rad * Math.sin(a * Math.PI / 4));
+    if (id) return id;
+  }
+  return null;
+}
+
+let down = null, pressTimer = null, scrubbing = false;
+const touches = new Set();
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('pointerdown', (e) => {
+  touches.add(e.pointerId);
+  stopIntro();
+  down = { x: e.clientX, y: e.clientY, t: Date.now() };
+  clearTimeout(pressTimer);
+  if (e.pointerType !== 'mouse' && touches.size === 1) {
+    pressTimer = setTimeout(() => {
+      scrubbing = true; controls.enabled = false;
+      const id = pickAt(down.x, down.y, true);
+      setHover(id); showTip(id, down.x, down.y);
+      if (navigator.vibrate) navigator.vibrate(15);
+    }, 380);
+  } else clearTimeout(pressTimer);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (scrubbing) {
+    const id = pickAt(e.clientX, e.clientY, true);
+    setHover(id); showTip(id, e.clientX, e.clientY);
+    return;
+  }
+  if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) clearTimeout(pressTimer);
+  if (e.pointerType === 'mouse' && e.buttons === 0) {
+    if (moveFrame) return;
+    moveFrame = requestAnimationFrame(() => {
+      moveFrame = 0;
+      const id = pickAt(e.clientX, e.clientY);
+      setHover(id); showTip(id, e.clientX, e.clientY);
+    });
+  }
+});
+let moveFrame = 0;
+canvas.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { setHover(null); showTip(null); } });
+function endPointer(e) {
+  touches.delete(e.pointerId);
+  clearTimeout(pressTimer);
+  if (scrubbing) {
+    scrubbing = false; controls.enabled = true;
+    const id = hovered; setHover(null);
+    if (id) { select(id); showTip(id, e.clientX, e.clientY, 1400); } else showTip(null);
+    down = null; return;
+  }
+  if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8 || Date.now() - down.t > 500) { down = null; return; }
+  down = null;
+  closeLayers();
+  const id = pickAt(e.clientX, e.clientY, e.pointerType !== 'mouse');
+  setHover(null);
+  select(id);
+  if (id) showTip(id, e.clientX, e.clientY, e.pointerType === 'mouse' ? 0 : 1400);
+  else showTip(null);
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', (e) => { touches.delete(e.pointerId); clearTimeout(pressTimer); if (scrubbing) { scrubbing = false; controls.enabled = true; setHover(null); showTip(null); } });
 
 // ---------- Search ----------
 function fillNames() {
@@ -404,6 +497,30 @@ $('searchBtn').addEventListener('click', () => {
   if (h.classList.contains('searching')) { $('search').value = ''; $('search').focus(); }
 });
 
+// ---------- Quick topic buttons ----------
+// label -> name in the model (part or group). Add more here.
+const QUICK = [
+  ['Brain', 'Brain'], ['Eye', 'Eye'], ['Ear', 'Ear'], ['Nose', 'Nose'], ['Mouth', 'Mouth'], ['Teeth', 'Teeth'],
+  ['Tongue', 'Tongue'], ['Thyroid', 'Thyroid gland'], ['Voice box', 'Larynx'], ['Hair', 'Hairs'], ['Skull', 'Cranium'],
+  ['Heart', 'Heart'], ['Lungs', 'Lungs'], ['Ribs', 'Ribs'], ['Liver', 'Liver'], ['Stomach', 'Stomach'],
+  ['Small intestine', 'Small intestine'], ['Large intestine', 'Large intestine'], ['Kidney', 'Kidney'],
+  ['Bladder', 'Urinary bladder'], ['Pancreas', 'Pancreas'], ['Spleen', 'Spleen'], ['Spine', 'Vertebral column'],
+  ['Spinal cord', 'Spinal cord'], ['Hand', 'Regions of hand'], ['Femur', 'Femur'], ['Knee', 'Knee joint'], ['Foot', 'Bones of foot'],
+];
+function buildChips() {
+  const row = $('chips');
+  for (const [label, q] of QUICK) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.onclick = async () => {
+      row.querySelectorAll('.on').forEach((x) => x.classList.remove('on'));
+      b.classList.add('on');
+      await runSearch(q);
+    };
+    row.appendChild(b);
+  }
+}
+
 // ---------- Buttons ----------
 function hideSelected() {
   const ids = groupSel.length ? groupSel : selected ? [selected] : [];
@@ -417,7 +534,7 @@ function showAllHidden() {
 function openLayers() { $('layers').classList.add('open'); $('tbLayers').classList.add('on'); }
 function closeLayers() { $('layers').classList.remove('open'); $('tbLayers').classList.remove('on'); }
 
-$('closeInfo').onclick = () => select(null);
+$('closeInfo').onclick = () => { select(null); $('chips').querySelectorAll('.on').forEach((x) => x.classList.remove('on')); };
 $('hidePart').onclick = hideSelected;
 $('showAll').onclick = showAllHidden;
 $('resetView').onclick = resetView;
@@ -428,6 +545,8 @@ $('layersDone').onclick = closeLayers;
 $('tbHide').onclick = () => { if (selected) hideSelected(); else if (hidden.size) showAllHidden(); };
 $('tbFocus').onclick = () => { if (selected) focusSelection(); };
 $('tbReset').onclick = () => { showAllHidden(); select(null); resetView(); };
+
+function stopIntro() {}
 
 // ---------- Render loop ----------
 function resize() {
@@ -454,6 +573,7 @@ function loop() {
   buildHealthIndex();
   hideLoading();
   buildLayerUI();
+  buildChips();
   fillNames();
   resize();
   loop();
