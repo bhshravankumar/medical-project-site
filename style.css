@@ -53,7 +53,13 @@ h1 { font-size: 20px; margin: 0; white-space: nowrap; }
   border: 1px solid var(--accent); padding: 5px 10px; border-radius: 10px; font-size: 13px; white-space: nowrap; }
 #loading { position: absolute; top: 52px; left: 50%; transform: translateX(-50%);
   background: var(--panel); padding: 6px 14px; border-radius: 20px; font-size: 13px; }
-#hint { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; color: var(--muted);
+#peelBox { position: absolute; left: 50%; transform: translateX(-50%); bottom: 30px; width: min(420px, 86%);
+  z-index: 2; background: rgba(24, 34, 46, .85); border: 1px solid var(--line); border-radius: 14px; padding: 8px 14px 6px; }
+#peel { width: 100%; accent-color: var(--accent); margin: 0; height: 24px; }
+#peelLabels { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+#peelLabels span { cursor: pointer; padding: 2px 0; }
+#peelLabels span.on { color: var(--accent); font-weight: 600; }
+#hint { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; color: var(--muted);
   font-size: 12px; pointer-events: none; }
 
 #info { grid-area: info; padding: 16px; border-left: 1px solid var(--line); overflow: auto; position: relative; }
@@ -105,7 +111,9 @@ footer a { color: var(--muted); }
   #chips { top: calc(48px + env(safe-area-inset-top)); }
   #loading { top: calc(96px + env(safe-area-inset-top)); }
   #chips button { padding: 7px 13px; font-size: 14px; }
-  #hint { bottom: 8px; }
+  #hint { display: none; }
+  #peelBox { bottom: 10px; width: calc(100% - 24px); padding: 6px 12px 4px; }
+  #peelLabels { font-size: 13px; }
   footer { display: none; }
 
   /* Bottom toolbar */

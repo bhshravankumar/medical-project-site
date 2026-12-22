@@ -8,9 +8,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // ---- Layers: change order, names or colours here ----
 const LAYERS = [
-  { id: 'regions', name: 'Skin',                  color: '#e3b997', on: false },
+  { id: 'regions', name: 'Skin',                  color: '#e3b997', on: true  },
   { id: 'muscles', name: 'Muscles',               color: '#b8433f', on: false },
-  { id: 'bones',   name: 'Bones',                 color: '#ece3cf', on: true  },
+  { id: 'bones',   name: 'Bones',                 color: '#ece3cf', on: false },
   { id: 'joints',  name: 'Joints & ligaments',    color: '#9fb4cf', on: false },
   { id: 'organs',  name: 'Organs',                color: '#d4876a', on: false },
   { id: 'vessels', name: 'Heart & blood vessels', color: '#cc3236', on: false },
@@ -169,7 +169,7 @@ function ensureLayer(id) {
     applyPrivate();
     applyXray();
     hideLoading();
-    if (!bodyBox) { bodyBox = new THREE.Box3().setFromObject(root); resetView(); }
+    if (!bodyBox) { bodyBox = new THREE.Box3().setFromObject(root); addGround(); resetView(); startIntro(); }
     needsRender = true;
     return root;
   });
@@ -239,8 +239,9 @@ function resetView() {
   const c = bodyBox.getCenter(new THREE.Vector3());
   const s = bodyBox.getSize(new THREE.Vector3());
   const aspect = Math.max(camera.aspect, 0.3);
-  const fit = (s.y / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (aspect < 0.8 ? 1.15 : 1.1);
+  const fit = (s.y / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (isMobile() ? 1.5 : 1.3);
   controls.target.copy(c);
+  controls.target.y -= s.y * (isMobile() ? 0.035 : 0.05);
   camera.position.set(c.x, c.y, c.z + fit);
   controls.update(); needsRender = true;
 }
@@ -464,6 +465,7 @@ function fillNames() {
 }
 
 async function runSearch(q) {
+  stopIntro();
   q = q.trim().toLowerCase(); if (!q) return;
   const keys = Object.keys(PARTS).filter((k) => showPrivate || !isPrivate(k));
   // A health topic name (e.g. "Eye") searches its first matching group or part name.
@@ -545,8 +547,48 @@ $('layersDone').onclick = closeLayers;
 $('tbHide').onclick = () => { if (selected) hideSelected(); else if (hidden.size) showAllHidden(); };
 $('tbFocus').onclick = () => { if (selected) focusSelection(); };
 $('tbReset').onclick = () => { showAllHidden(); select(null); resetView(); };
+$('resetView').addEventListener('click', () => select(null));
 
-function stopIntro() {}
+// Soft round shadow under the feet.
+function addGround() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const g = cv.getContext('2d'), grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, 'rgba(0,0,0,0.55)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+  const s = bodyBox.getSize(new THREE.Vector3()), c = bodyBox.getCenter(new THREE.Vector3());
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(s.x * 1.1, s.x * 0.8),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.set(c.x, bodyBox.min.y + 0.002, c.z);
+  m.raycast = () => {};
+  scene.add(m);
+}
+
+// The body turns slowly until the first touch.
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function startIntro() { if (!reduceMotion) { controls.autoRotate = true; controls.autoRotateSpeed = 1.6; } }
+function stopIntro() { controls.autoRotate = false; }
+
+// ---------- Peel slider: one step shows one depth ----------
+const PEEL = [
+  { label: 'Skin', layers: ['regions'] },
+  { label: 'Muscles', layers: ['muscles'] },
+  { label: 'Bones', layers: ['bones'] },
+  { label: 'Organs', layers: ['organs', 'vessels'] },
+  { label: 'Nerves', layers: ['nerves'] },
+];
+function buildPeel() {
+  $('peelLabels').innerHTML = PEEL.map((p, i) => `<span data-i="${i}">${p.label}</span>`).join('');
+  $('peelLabels').querySelectorAll('span').forEach((sp) => sp.onclick = () => { $('peel').value = sp.dataset.i; setPeel(+sp.dataset.i); });
+  $('peel').addEventListener('input', (e) => setPeel(+e.target.value));
+  markPeel(0);
+}
+function markPeel(i) { $('peelLabels').querySelectorAll('span').forEach((sp) => sp.classList.toggle('on', +sp.dataset.i === i)); }
+async function setPeel(i) {
+  stopIntro(); markPeel(i);
+  const want = new Set(PEEL[i].layers);
+  for (const L of LAYERS) if (L.on && !want.has(L.id)) await setLayer(L.id, false);
+  for (const id of want) await setLayer(id, true);
+}
 
 // ---------- Render loop ----------
 function resize() {
@@ -574,6 +616,7 @@ function loop() {
   hideLoading();
   buildLayerUI();
   buildChips();
+  buildPeel();
   fillNames();
   resize();
   loop();
