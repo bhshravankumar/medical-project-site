@@ -17,6 +17,11 @@ const LAYERS = [
   { id: 'lymph',   name: 'Lymph system',        color: '#8bc58b', on: false },
 ];
 
+// Reproductive / private parts: hidden until "Show reproductive organs" is ticked.
+const PRIVATE = /penis|scrot|testi(s|cular)|glans|epididym|ductus deferens|ejaculatory|seminal|prostat|spermatic|genital branch|urogenital region|pubic hair|bulbospongios|ischiocavernos|cremaster|dartos/i;
+const isPrivate = (id) => PRIVATE.test(PARTS[id]?.[0] || '');
+let showPrivate = false;
+
 const $ = (id) => document.getElementById(id);
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -114,6 +119,7 @@ async function ensureLayer(id) {
   });
   scene.add(root);
   layerRoots[id] = root;
+  applyPrivate();
   applyXray();
   hideLoading();
   if (!bodyBox) { bodyBox = new THREE.Box3().setFromObject(root); resetView(); }
@@ -125,6 +131,45 @@ async function setLayer(id, on) {
   L.on = on; L.input.checked = on;
   if (on) await ensureLayer(id);
   if (layerRoots[id]) layerRoots[id].visible = on;
+  needsRender = true;
+}
+
+// Skin regions painted as briefs (underwear) while private parts are hidden.
+const CLOTH = '#2f3e5c';
+const BRIEFS = /^(hypogastric region|inguinal region|anal region|gluteal region|gluteal fold|femoral triangle)$/i;
+function paintBriefs(on) {
+  for (const k in partObjects) {
+    if (PARTS[k][2] !== 'regions' || !BRIEFS.test(PARTS[k][0])) continue;
+    partObjects[k].traverse((o) => {
+      if (!o.isMesh) return;
+      if (!o.userData.skinColor) o.userData.skinColor = '#' + o.material.color.getHexString();
+      o.material.color.set(on ? CLOTH : o.userData.skinColor);
+    });
+  }
+}
+
+// A smooth cloth cover over the groin, shown on the skin layer when private parts are hidden.
+let cover = null;
+function makeCover() {
+  const ids = Object.keys(partObjects).filter((k) => PARTS[k][2] === 'regions' && /urogenital region|pubic hair/i.test(PARTS[k][0]));
+  if (!ids.length) return;
+  const box = new THREE.Box3();
+  for (const k of ids) box.expandByObject(partObjects[k]);
+  const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+  cover = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32),
+    new THREE.MeshStandardMaterial({ color: CLOTH, roughness: 0.9 }));
+  cover.scale.set(s.x * 0.4, s.y * 0.48, s.z * 0.36);
+  cover.position.set(c.x, c.y + s.y * 0.08, c.z + s.z * 0.02);
+  cover.userData.layer = 'regions';
+  layerRoots.regions.add(cover);
+}
+
+function applyPrivate() {
+  for (const id in partObjects) if (isPrivate(id)) partObjects[id].visible = showPrivate && !hidden.has(id);
+  if (!cover && layerRoots.regions) makeCover();
+  if (cover) cover.visible = !showPrivate;
+  if (layerRoots.regions) paintBriefs(!showPrivate);
+  if (!showPrivate && selected && isPrivate(selected)) select(null);
   needsRender = true;
 }
 
@@ -239,7 +284,8 @@ function pickAt(x, y) {
   const m = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(m, camera);
   const targets = Object.values(layerRoots).filter((g) => g.visible);
-  const hits = ray.intersectObjects(targets, true).filter((h) => h.object.visible && !(h.object.material.transparent && h.object.material.opacity < 0.5));
+  const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  const hits = ray.intersectObjects(targets, true).filter((h) => shown(h.object) && !(h.object.material.transparent && h.object.material.opacity < 0.5));
   if (!hits.length) return null;
   let o = hits[0].object;
   while (o && !o.userData.partId) o = o.parent;
@@ -247,19 +293,26 @@ function pickAt(x, y) {
 }
 
 // ---------- Search ----------
-function buildSearch() {
+function fillNames() {
   const seen = new Set(), dl = $('names');
+  dl.innerHTML = '';
   for (const id in PARTS) {
+    if (isPrivate(id) && !showPrivate) continue;
     const n = displayName(id); if (seen.has(n)) continue; seen.add(n);
     const opt = document.createElement('option'); opt.value = n; dl.appendChild(opt);
   }
   for (const id in PARTS) for (const g of PARTS[id][3]) {
+    if (isPrivate(id) && !showPrivate) continue;
     if (seen.has(g)) continue; seen.add(g);
     const opt = document.createElement('option'); opt.value = g; dl.appendChild(opt);
   }
+}
+
+function buildSearch() {
+  fillNames();
   $('search').addEventListener('change', async (e) => {
     const q = e.target.value.trim().toLowerCase(); if (!q) return;
-    const keys = Object.keys(PARTS);
+    const keys = Object.keys(PARTS).filter((k) => showPrivate || !isPrivate(k));
     let id = keys.find((k) => displayName(k).toLowerCase() === q) || keys.find((k) => PARTS[k][0].toLowerCase() === q);
     let group = null;
     if (!id) {
@@ -289,7 +342,11 @@ $('hidePart').onclick = () => {
   for (const id of ids) if (partObjects[id]) { partObjects[id].visible = false; hidden.add(id); }
   select(null);
 };
-$('showAll').onclick = () => { for (const id of hidden) partObjects[id].visible = true; hidden.clear(); needsRender = true; };
+$('showAll').onclick = () => {
+  for (const id of hidden) partObjects[id].visible = showPrivate || !isPrivate(id);
+  hidden.clear(); needsRender = true;
+};
+$('privateToggle').onchange = (e) => { showPrivate = e.target.checked; applyPrivate(); fillNames(); };
 $('resetView').onclick = resetView;
 $('xray').onchange = applyXray;
 
