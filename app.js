@@ -229,7 +229,8 @@ async function showSeg(i) {
   if (selected) refreshSelection();
 }
 function markSeg() {
-  $('seg').querySelectorAll('button').forEach((b, i) => {
+  $('seg').querySelectorAll('button[data-i]').forEach((b) => {
+    const i = +b.dataset.i;
     const on = SEG[i].layers.every((l) => layerOf(l).on);
     b.classList.toggle('on', on);
     b.style.background = on ? SEG[i].bg : '';
@@ -311,8 +312,9 @@ function resetView() {
   if (!bodyBox) return;
   const c = bodyBox.getCenter(new THREE.Vector3());
   const s = bodyBox.getSize(new THREE.Vector3());
-  homeDistance = (s.y / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.12 / Math.min(1, camera.aspect * 2.2);
-  homeDistance = Math.max(homeDistance, (s.y / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.08);
+  const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  // Fit the body's height with a small margin, unless the screen is so narrow that the arms would be cut.
+  homeDistance = Math.max((s.y / 2) / tan * 1.04, (s.x / 2) / (tan * camera.aspect) * 1.08);
   controls.target.copy(c);
   camera.position.set(c.x, c.y, c.z + homeDistance);
   controls.minDistance = s.y * 0.18;
@@ -661,7 +663,7 @@ function buildChips() {
 function buildSeg() {
   SEG.forEach((s, i) => {
     const b = document.createElement('button');
-    b.textContent = s.label; b.setAttribute('role', 'radio');
+    b.textContent = s.label; b.setAttribute('role', 'radio'); b.dataset.i = i;
     b.onclick = () => showSeg(i);
     $('seg').appendChild(b);
   });
@@ -670,7 +672,9 @@ function buildSeg() {
 function buildLayerUI() {
   const counts = {};
   for (const id in PARTS) counts[PARTS[id][2]] = (counts[PARTS[id][2]] || 0) + 1;
+  const extra = ['joints', 'vessels', 'lymph', 'female'];
   for (const L of LAYERS) {
+    if (!extra.includes(L.id)) continue;
     const row = document.createElement('label');
     row.className = 'layer';
     row.innerHTML = `<input type="checkbox" ${L.on ? 'checked' : ''}><span class="swatch" style="background:${L.color}"></span>${L.name}<small>${counts[L.id] || 0}</small>`;
@@ -701,19 +705,18 @@ function showAllHidden() {
 function openLayers() {
   const el = $('layers');
   if (!isMobile()) el.style.bottom = (window.innerHeight - $('bar').getBoundingClientRect().top + 8) + 'px';
-  el.classList.add('open'); $('tbLayers').classList.add('on');
+  el.classList.add('open'); $('tbLayers').classList.add('on'); $('tbLayers').setAttribute('aria-expanded', 'true');
 }
-function closeLayers() { $('layers').classList.remove('open'); $('tbLayers').classList.remove('on'); }
+function closeLayers() { $('layers').classList.remove('open'); $('tbLayers').classList.remove('on'); $('tbLayers').setAttribute('aria-expanded', 'false'); }
 
 $('closeInfo').onclick = () => select(null);
 $('xray').onchange = applyXray;
 $('privateToggle').onchange = (e) => { showPrivate = e.target.checked; applyPrivate(); fillNames(); };
 $('tbLayers').onclick = () => ($('layers').classList.contains('open') ? closeLayers() : openLayers());
-$('layersDone').onclick = closeLayers;
-$('tbTurn').onclick = () => turn();
-$('tbHide').onclick = () => { if (selected) hideSelected(); else if (hidden.size) showAllHidden(); };
-$('tbFocus').onclick = () => { if (selected) focusSelection(); };
-$('tbReset').onclick = async () => { await select(null); showAllHidden(); await showSeg(0); resetView(); };
+$('tbTurn').onclick = () => { closeLayers(); turn(); };
+$('tbHide').onclick = () => { closeLayers(); if (selected) hideSelected(); else if (hidden.size) showAllHidden(); };
+$('tbFocus').onclick = () => { closeLayers(); if (selected) focusSelection(); };
+$('tbReset').onclick = async () => { closeLayers(); await select(null); showAllHidden(); await showSeg(0); resetView(); };
 
 // ---------- Render loop ----------
 function resize() {

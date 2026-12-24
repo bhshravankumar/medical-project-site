@@ -40,23 +40,24 @@
 
   <nav id="bar" aria-label="Body parts, layers and tools">
     <div id="chips" aria-label="Quick find"></div>
-    <div id="seg" role="radiogroup" aria-label="Layer"></div>
-    <div id="tools">
-      <button id="tbLayers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>More layers</button>
-      <button id="tbTurn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Turn</button>
-      <button id="tbHide"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M6 18 18 6"/></svg><span id="tbHideLabel">Hide</span></button>
-      <button id="tbFocus"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg>Focus</button>
-      <button id="tbReset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>Reset</button>
+    <div id="segRow">
+      <div id="seg" role="radiogroup" aria-label="Layer"></div>
+      <button id="tbLayers" aria-label="More: tools and layers" aria-expanded="false">⋯</button>
     </div>
   </nav>
 
   <aside id="layers" aria-label="More layers">
     <div class="sheet-handle"></div>
-    <h2>Layers</h2>
+    <div id="tools">
+      <button id="tbTurn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Turn</button>
+      <button id="tbHide"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M6 18 18 6"/></svg><span id="tbHideLabel">Hide</span></button>
+      <button id="tbFocus"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg>Focus</button>
+      <button id="tbReset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>Reset</button>
+    </div>
+    <h2>More layers</h2>
     <div id="layerList"></div>
     <label class="opt"><input type="checkbox" id="xray"> See-through skin and muscles</label>
     <label class="opt"><input type="checkbox" id="privateToggle"> Show reproductive organs</label>
-    <button id="layersDone" class="wide">Done</button>
   </aside>
 
   <section id="info" class="empty" aria-live="polite">
