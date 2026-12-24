@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f1720">
-  <title>Human Body Atlas</title>
-  <meta name="description" content="Explore the human body in 3D: bones, muscles, organs, blood vessels and nerves. Tap a part to learn what it does and how to keep it healthy.">
+  <meta name="theme-color" content="#ffffff">
+  <title>Body Atlas: explore the human body in 3D</title>
+  <meta name="description" content="Explore the human body in 3D: skin, muscles, bones, organs and nerves. Tap a part to learn what it does, common problems, care, food and when to see a doctor.">
   <link rel="icon" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
   <script type="importmap">
@@ -19,9 +19,10 @@
 </head>
 <body>
   <header>
-    <h1>Human Body Atlas</h1>
+    <span class="logo" aria-hidden="true">❤</span>
+    <h1>Body Atlas</h1>
     <div class="search" id="searchBox">
-      <input id="search" type="search" placeholder="Search: heart, eye, femur…" autocomplete="off" list="names" enterkeyhint="search">
+      <input id="search" type="search" placeholder="Search a part: heart, eye, femur…" autocomplete="off" list="names" enterkeyhint="search" aria-label="Search a body part">
       <datalist id="names"></datalist>
     </div>
     <button id="searchBtn" class="icon only-mobile" aria-label="Search">
@@ -29,60 +30,50 @@
     </button>
   </header>
 
-  <aside id="layers" aria-label="Layers">
-    <div class="sheet-handle only-mobile"></div>
+  <main id="viewer">
+    <canvas id="c"></canvas>
+    <div id="ring" hidden></div>
+    <div id="tip" hidden></div>
+    <div id="loading" role="status">Loading…</div>
+    <div id="femaleNote" hidden>Female organs · a separate model (Visible Human Female, Human Reference Atlas)</div>
+  </main>
+
+  <nav id="bar" aria-label="Body parts, layers and tools">
+    <div id="chips" aria-label="Quick find"></div>
+    <div id="seg" role="radiogroup" aria-label="Layer"></div>
+    <div id="tools">
+      <button id="tbLayers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>More layers</button>
+      <button id="tbTurn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Turn</button>
+      <button id="tbHide"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M6 18 18 6"/></svg><span id="tbHideLabel">Hide</span></button>
+      <button id="tbFocus"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg>Focus</button>
+      <button id="tbReset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>Reset</button>
+    </div>
+  </nav>
+
+  <aside id="layers" aria-label="More layers">
+    <div class="sheet-handle"></div>
     <h2>Layers</h2>
     <div id="layerList"></div>
-    <label class="opt"><input type="checkbox" id="xray"> See-through mode</label>
+    <label class="opt"><input type="checkbox" id="xray"> See-through skin and muscles</label>
     <label class="opt"><input type="checkbox" id="privateToggle"> Show reproductive organs</label>
-    <div class="side-buttons only-desktop">
-      <button id="showAll">Show hidden parts</button>
-      <button id="resetView">Reset view</button>
-    </div>
-    <button id="layersDone" class="only-mobile wide">Done</button>
+    <button id="layersDone" class="wide">Done</button>
   </aside>
-
-  <main id="viewer">
-    <div id="chips" aria-label="Quick find"></div>
-    <canvas id="c"></canvas>
-    <div id="tip" hidden></div>
-    <div id="femaleNote" hidden>Female organs · a separate model (Visible Human Female, Human Reference Atlas)</div>
-    <div id="loading" role="status">Loading…</div>
-    <div id="peelBox">
-      <input id="peel" type="range" min="0" max="4" step="1" value="0" aria-label="Peel layers: skin, muscles, bones, organs, nerves">
-      <div id="peelLabels"></div>
-    </div>
-    <div id="hint">Drag to turn · Pinch to zoom · Tap a part, or touch and hold to explore</div>
-  </main>
 
   <section id="info" class="empty" aria-live="polite">
     <div class="sheet-handle" id="infoHandle"></div>
     <button id="closeInfo" class="icon" aria-label="Close">×</button>
-    <p class="placeholder">Tap any part of the body to see what it is, common problems, how to take care of it, and good food for it.</p>
-    <div class="peek">
+    <p class="placeholder">Tap any part of the body, or pick one below, to see what it is, common problems, how to take care of it, good food, and when to see a doctor.</p>
+    <div class="head">
       <span id="infoLayer" class="tag"></span>
       <h2 id="infoName"></h2>
-      <p id="infoPath" class="path"></p>
-      <p id="infoSimple" class="simple"></p>
-      <p id="infoMore" class="more only-mobile">Swipe up for problems, care and food ⌃</p>
     </div>
-    <div id="infoBody"></div>
-    <div class="actions only-desktop">
-      <button id="hidePart">Hide this part</button>
-      <a id="wikiLink" target="_blank" rel="noopener">Read more on Wikipedia</a>
-    </div>
+    <div id="tabs" role="tablist"></div>
+    <div id="tabBody" role="tabpanel"></div>
   </section>
-
-  <nav id="toolbar" class="only-mobile" aria-label="Tools">
-    <button id="tbLayers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></svg>Layers</button>
-    <button id="tbHide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-2.6 3.2M6.4 6.4C4.1 8 3 12 3 12s4 6 9 6a8.8 8.8 0 0 0 4.2-1"/></svg>Hide</button>
-    <button id="tbFocus"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg>Focus</button>
-    <button id="tbReset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Reset</button>
-  </nav>
 
   <footer>
     For learning only. Not medical advice: see a doctor for any health problem.
-    · 3D models: <a href="https://www.z-anatomy.com/" target="_blank" rel="noopener">Z-Anatomy</a>, based on BodyParts3D, CC BY-SA 4.0
+    · 3D models: <a href="https://www.z-anatomy.com/" target="_blank" rel="noopener">Z-Anatomy</a> (CC BY-SA 4.0)
     · <a href="credits.html">Credits &amp; license</a>
   </footer>
 
