@@ -30,7 +30,7 @@ body { display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template
   grid-template-areas: "head head" "view info" "bar info" "foot foot"; }
 header { grid-area: head; display: flex; align-items: center; gap: 10px; padding: 10px 18px;
   background: var(--panel); border-bottom: 1px solid var(--line); }
-.logo { color: var(--logo); font-size: 22px; line-height: 1; }
+.logo { width: 24px; height: 24px; flex: none; fill: var(--logo); }
 h1 { font-size: 19px; margin: 0; white-space: nowrap; }
 .search { margin-left: auto; width: min(420px, 50%); }
 #search { width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line);

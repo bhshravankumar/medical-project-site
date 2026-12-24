@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
   <title>Body Atlas: explore the human body in 3D</title>
   <meta name="description" content="Explore the human body in 3D: skin, muscles, bones, organs and nerves. Tap a part to learn what it does, common problems, care, food and when to see a doctor.">
   <link rel="icon" href="favicon.svg">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=7">
   <script type="importmap">
   {
     "imports": {
@@ -19,7 +19,7 @@
 </head>
 <body>
   <header>
-    <span class="logo" aria-hidden="true">❤</span>
+    <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.2-8-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8C20 15.8 12 21 12 21z"/></svg>
     <h1>Body Atlas</h1>
     <div class="search" id="searchBox">
       <input id="search" type="search" placeholder="Search a part: heart, eye, femur…" autocomplete="off" list="names" enterkeyhint="search" aria-label="Search a body part">
@@ -78,6 +78,6 @@
     · <a href="credits.html">Credits &amp; license</a>
   </footer>
 
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=7"></script>
 </body>
 </html>
