@@ -38,7 +38,7 @@ h1 { font-size: 19px; margin: 0; white-space: nowrap; }
 
 #viewer { grid-area: view; position: relative; min-height: 0; min-width: 0; overflow: hidden; }
 #c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-#loading { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: var(--panel);
+#loading { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: var(--panel);
   border: 1px solid var(--line); padding: 5px 14px; border-radius: 20px; font-size: 13px; color: var(--muted); }
 #femaleNote { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); font-size: 12px; color: var(--muted);
   background: var(--panel); border: 1px solid var(--line); padding: 4px 12px; border-radius: 12px; white-space: nowrap;
@@ -51,31 +51,39 @@ h1 { font-size: 19px; margin: 0; white-space: nowrap; }
 @keyframes pulse { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #ring { animation: none; } }
 
-/* Bottom bar: quick parts, layers, tools */
+/* Bottom bar: one row of pills */
 #bar { grid-area: bar; min-width: 0; background: var(--panel); border-top: 1px solid var(--line); }
-#chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 8px 10px 2px; }
-#chips::-webkit-scrollbar { display: none; }
-#chips button { flex: none; padding: 6px 13px; border-radius: 16px; font-size: 13.5px; background: var(--soft); }
-#chips button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
-#segRow { display: flex; gap: 4px; padding: 8px 10px 8px; }
-#seg { flex: 1; display: flex; gap: 4px; min-width: 0; }
-#seg button { flex: 1; min-width: 0; padding: 8px 0; font-size: 13px; color: var(--muted); background: var(--soft); }
-#seg button.on { font-weight: 600; }
-#tbLayers { flex: 0 0 44px; padding: 0; font-size: 20px; line-height: 1; background: var(--soft); }
-#tbLayers.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+#barRow { display: flex; align-items: center; gap: 7px; overflow-x: auto; scrollbar-width: none; padding: 9px 10px; }
+#barRow::-webkit-scrollbar { display: none; }
+#seg { display: flex; gap: 7px; }
+.pill { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px;
+  font-size: 14px; font-weight: 500; background: var(--panel); border: 1.5px solid #cfd8e2; color: #2c3a4a; white-space: nowrap; }
+.pill .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.pill.parts { background: var(--accent); color: #fff; border-color: var(--accent); }
+.pill.parts .dot { background: #fff; box-shadow: 0 0 0 2px var(--accent), 0 0 0 3.5px #fff; width: 7px; height: 7px; }
+.pill.parts.on { background: #06679b; border-color: #06679b; }
+.pill.icon { padding: 5px 13px; font-size: 18px; line-height: 1; }
+.pill.icon.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.pill.load { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 38%, #fff) var(--p), #fff var(--p)); border-color: var(--c); }
+.sep { width: 1px; height: 24px; background: var(--line); flex: none; }
 
-/* More layers panel */
-#layers { position: fixed; z-index: 9; left: 16px; bottom: calc(var(--bar) + 12px); width: 320px; max-height: 70vh; overflow: auto;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px;
-  box-shadow: 0 10px 30px rgba(20, 40, 60, .18); display: none; }
-#layers.open { display: block; }
-#layers h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 6px; }
-.layer { display: flex; align-items: center; gap: 10px; padding: 8px 4px; cursor: pointer; border-radius: 8px; }
-.layer:hover { background: var(--soft); }
-.layer input, .opt input { flex: none; width: 18px; height: 18px; accent-color: var(--accent); }
-.swatch { width: 12px; height: 12px; border-radius: 3px; flex: none; }
-.layer small { color: var(--muted); margin-left: auto; }
-.opt { display: flex; gap: 10px; align-items: center; margin: 10px 4px; color: var(--muted); cursor: pointer; }
+/* Loading: thin progress line and a small message */
+#topload { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--line); z-index: 4; }
+#topload i { display: block; height: 3px; width: 0; background: var(--lc, var(--accent)); transition: width .2s; }
+#loading { display: flex; align-items: center; gap: 8px; z-index: 4; white-space: nowrap; }
+.spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--lc, var(--accent));
+  animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Parts sheet */
+#partsSheet { position: fixed; z-index: 9; left: 16px; width: 380px; max-height: 60vh; overflow: auto; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; box-shadow: 0 10px 30px rgba(20, 40, 60, .18); display: none; }
+#partsSheet.open { display: block; }
+#partsSheet h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 8px; }
+#chips { display: flex; flex-wrap: wrap; gap: 7px; }
+#chips button { padding: 7px 14px; border-radius: 999px; font-size: 14px; background: var(--soft); border: 1.5px solid #e1e7ee; color: #3a4756; }
+#chips button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+
 #tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 0 12px; }
 #tools button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 9px 0; font-size: 12.5px;
   color: var(--muted); background: var(--soft); border-radius: 12px; }
@@ -129,11 +137,10 @@ footer a { color: var(--muted); }
   #searchBtn { border: 1px solid var(--line); border-radius: 10px; }
   #viewer { position: fixed; left: 0; right: 0; top: calc(54px + env(safe-area-inset-top)); bottom: var(--bar); }
   #bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; padding-bottom: env(safe-area-inset-bottom); }
-  #chips button { padding: 7px 14px; font-size: 14px; }
   footer { display: none; }
 
   .sheet-handle { display: block; }
-  #layers { left: 0; right: 0; width: auto; border-radius: 16px 16px 0 0; bottom: var(--bar); }
+  #layers, #partsSheet { left: 0; right: 0; width: auto; border-radius: 16px 16px 0 0; bottom: var(--bar); }
   .layer { padding: 10px 4px; font-size: 16px; }
 
   #info { position: fixed; left: 0; right: 0; z-index: 7; border: 0; border-top: 3px solid var(--logo);

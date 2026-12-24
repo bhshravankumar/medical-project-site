@@ -164,18 +164,41 @@ function surface(layer) {
 
 // ---------- Loading layers ----------
 let loadingCount = 0;
-function showLoading(t) { loadingCount++; $('loading').textContent = t; $('loading').hidden = false; }
-function hideLoading() { if (--loadingCount <= 0) { loadingCount = 0; $('loading').hidden = true; } }
+function showLoading(t) { loadingCount++; $('loadingText').textContent = t; $('loading').hidden = false; }
+function hideLoading() { if (--loadingCount <= 0) { loadingCount = 0; $('loading').hidden = true; $('topload').hidden = true; } }
+
+// While a layer downloads, its pill fills with the layer colour and a thin line runs across the top.
+function segFor(layerId) { return SEG.findIndex((s) => s.layers.includes(layerId)); }
+function showProgress(layerId, pct) {
+  const L = layerOf(layerId), i = segFor(layerId);
+  const col = i >= 0 ? SEG[i].bg : L.color;
+  document.documentElement.style.setProperty('--lc', col);
+  $('topload').hidden = false;
+  $('topload').firstElementChild.style.width = pct + '%';
+  $('loadingText').textContent = `Loading ${L.name.toLowerCase()}… ${pct}%`;
+  const b = i >= 0 && $('seg').querySelector(`button[data-i="${i}"]`);
+  if (b && !b.classList.contains('on')) {
+    b.classList.add('load'); b.style.setProperty('--c', col); b.style.setProperty('--p', pct + '%');
+    b.querySelector('.lbl').textContent = `${SEG[i].label} ${pct}%`;
+  }
+}
+function endProgress(layerId) {
+  const i = segFor(layerId);
+  const b = i >= 0 && $('seg').querySelector(`button[data-i="${i}"]`);
+  if (b) { b.classList.remove('load'); b.querySelector('.lbl').textContent = SEG[i].label; }
+}
 
 const pending = {};
 function ensureLayer(id) {
   if (layerRoots[id]) return Promise.resolve(layerRoots[id]);
   if (pending[id]) return pending[id];
   const L = layerOf(id);
-  showLoading(`Loading ${L.name}…`);
+  showLoading(`Loading ${L.name.toLowerCase()}…`);
+  showProgress(id, 0);
   pending[id] = loader.loadAsync(`models/${id}.glb`, (e) => {
-    if (e.total) $('loading').textContent = `Loading ${L.name}… ${Math.round((e.loaded / e.total) * 100)}%`;
+    if (e.total) showProgress(id, Math.round((e.loaded / e.total) * 100));
   }).then((gltf) => {
+    endProgress(id);
     const root = gltf.scene;
     root.traverse((o) => {
       const name = o.userData && o.userData.name;
@@ -224,6 +247,8 @@ async function setLayer(id, on) {
 
 async function showSeg(i) {
   const want = new Set(SEG[i].layers);
+  // Download first, so the current layer stays on screen until the new one is ready.
+  await Promise.all([...want].map((id) => ensureLayer(id)));
   for (const L of LAYERS) if (L.on && !want.has(L.id)) await setLayer(L.id, false);
   for (const id of want) if (!layerOf(id).on) await setLayer(id, true);
   if (selected) refreshSelection();
@@ -236,6 +261,7 @@ function markSeg() {
     b.style.background = on ? SEG[i].bg : '';
     b.style.borderColor = on ? SEG[i].bg : '';
     b.style.color = on ? SEG[i].fg : '';
+    b.querySelector('.dot').style.background = on ? SEG[i].fg : SEG[i].bg;
     b.setAttribute('aria-checked', on);
   });
 }
@@ -574,7 +600,7 @@ const touches = new Set();
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('pointerdown', (e) => {
   touches.add(e.pointerId);
-  closeLayers();
+  closeLayers(); closeParts();
   down = { x: e.clientX, y: e.clientY, t: Date.now() };
   clearTimeout(pressTimer);
   if (e.pointerType !== 'mouse' && touches.size === 1) {
@@ -656,15 +682,17 @@ function buildChips() {
   for (const [label, q] of QUICK) {
     const b = document.createElement('button');
     b.textContent = label;
-    b.onclick = async () => { await runSearch(q); markChip(b); };
+    b.onclick = async () => { closeParts(); await runSearch(q); markChip(b); };
     $('chips').appendChild(b);
   }
 }
 function buildSeg() {
   SEG.forEach((s, i) => {
     const b = document.createElement('button');
-    b.textContent = s.label; b.setAttribute('role', 'radio'); b.dataset.i = i;
-    b.onclick = () => showSeg(i);
+    b.className = 'pill';
+    b.innerHTML = `<span class="dot" style="background:${s.bg}"></span><span class="lbl">${s.label}</span>`;
+    b.setAttribute('role', 'radio'); b.dataset.i = i;
+    b.onclick = () => { closeParts(); closeLayers(); showSeg(i); };
     $('seg').appendChild(b);
   });
   markSeg();
@@ -702,9 +730,12 @@ function showAllHidden() {
   for (const k of hidden) partObjects[k].visible = showPrivate || !isPrivate(k);
   hidden.clear(); updateHideLabel(); needsRender = true;
 }
+function placeSheet(el) { if (!isMobile()) el.style.bottom = (window.innerHeight - $('bar').getBoundingClientRect().top + 8) + 'px'; }
+function openParts() { closeLayers(); placeSheet($('partsSheet')); $('partsSheet').classList.add('open'); $('partsBtn').classList.add('on'); $('partsBtn').setAttribute('aria-expanded', 'true'); }
+function closeParts() { $('partsSheet').classList.remove('open'); $('partsBtn').classList.remove('on'); $('partsBtn').setAttribute('aria-expanded', 'false'); }
 function openLayers() {
   const el = $('layers');
-  if (!isMobile()) el.style.bottom = (window.innerHeight - $('bar').getBoundingClientRect().top + 8) + 'px';
+  closeParts(); placeSheet(el);
   el.classList.add('open'); $('tbLayers').classList.add('on'); $('tbLayers').setAttribute('aria-expanded', 'true');
 }
 function closeLayers() { $('layers').classList.remove('open'); $('tbLayers').classList.remove('on'); $('tbLayers').setAttribute('aria-expanded', 'false'); }
@@ -713,6 +744,7 @@ $('closeInfo').onclick = () => select(null);
 $('xray').onchange = applyXray;
 $('privateToggle').onchange = (e) => { showPrivate = e.target.checked; applyPrivate(); fillNames(); };
 $('tbLayers').onclick = () => ($('layers').classList.contains('open') ? closeLayers() : openLayers());
+$('partsBtn').onclick = () => ($('partsSheet').classList.contains('open') ? closeParts() : openParts());
 $('tbTurn').onclick = () => { closeLayers(); turn(); };
 $('tbHide').onclick = () => { closeLayers(); if (selected) hideSelected(); else if (hidden.size) showAllHidden(); };
 $('tbFocus').onclick = () => { closeLayers(); if (selected) focusSelection(); };

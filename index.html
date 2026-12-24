@@ -7,7 +7,7 @@
   <title>Body Atlas: explore the human body in 3D</title>
   <meta name="description" content="Explore the human body in 3D: skin, muscles, bones, organs and nerves. Tap a part to learn what it does, common problems, care, food and when to see a doctor.">
   <link rel="icon" href="favicon.svg">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
   <script type="importmap">
   {
     "imports": {
@@ -34,17 +34,25 @@
     <canvas id="c"></canvas>
     <div id="ring" hidden></div>
     <div id="tip" hidden></div>
-    <div id="loading" role="status">Loading…</div>
+    <div id="topload" hidden><i></i></div>
+    <div id="loading" role="status"><span class="spin"></span><span id="loadingText">Loading…</span></div>
     <div id="femaleNote" hidden>Female organs · a separate model (Visible Human Female, Human Reference Atlas)</div>
   </main>
 
-  <nav id="bar" aria-label="Body parts, layers and tools">
-    <div id="chips" aria-label="Quick find"></div>
-    <div id="segRow">
+  <nav id="bar" aria-label="Body parts and layers">
+    <div id="barRow">
+      <button id="partsBtn" class="pill parts" aria-expanded="false"><span class="dot"></span>Parts</button>
+      <span class="sep" aria-hidden="true"></span>
       <div id="seg" role="radiogroup" aria-label="Layer"></div>
-      <button id="tbLayers" aria-label="More: tools and layers" aria-expanded="false">⋯</button>
+      <button id="tbLayers" class="pill icon" aria-label="More: tools and layers" aria-expanded="false">⋯</button>
     </div>
   </nav>
+
+  <aside id="partsSheet" aria-label="Body parts">
+    <div class="sheet-handle"></div>
+    <h2>Body parts</h2>
+    <div id="chips"></div>
+  </aside>
 
   <aside id="layers" aria-label="More layers">
     <div class="sheet-handle"></div>
@@ -78,6 +86,6 @@
     · <a href="credits.html">Credits &amp; license</a>
   </footer>
 
-  <script type="module" src="app.js?v=7"></script>
+  <script type="module" src="app.js?v=8"></script>
 </body>
 </html>
