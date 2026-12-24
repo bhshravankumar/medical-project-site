@@ -7,7 +7,7 @@
   <title>Body Atlas: explore the human body in 3D</title>
   <meta name="description" content="Explore the human body in 3D: skin, muscles, bones, organs and nerves. Tap a part to learn what it does, common problems, care, food and when to see a doctor.">
   <link rel="icon" href="favicon.svg">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
   <script type="importmap">
   {
     "imports": {
@@ -40,19 +40,12 @@
   </main>
 
   <nav id="bar" aria-label="Body parts and layers">
+    <div id="chips" aria-label="Body parts"></div>
     <div id="barRow">
-      <button id="partsBtn" class="pill parts" aria-expanded="false"><span class="dot"></span>Parts</button>
-      <span class="sep" aria-hidden="true"></span>
       <div id="seg" role="radiogroup" aria-label="Layer"></div>
-      <button id="tbLayers" class="pill icon" aria-label="More: tools and layers" aria-expanded="false">⋯</button>
+      <button id="tbLayers" class="pill more" aria-label="More: tools and layers" aria-expanded="false">⋯</button>
     </div>
   </nav>
-
-  <aside id="partsSheet" aria-label="Body parts">
-    <div class="sheet-handle"></div>
-    <h2>Body parts</h2>
-    <div id="chips"></div>
-  </aside>
 
   <aside id="layers" aria-label="More layers">
     <div class="sheet-handle"></div>
@@ -86,6 +79,6 @@
     · <a href="credits.html">Credits &amp; license</a>
   </footer>
 
-  <script type="module" src="app.js?v=8"></script>
+  <script type="module" src="app.js?v=9"></script>
 </body>
 </html>

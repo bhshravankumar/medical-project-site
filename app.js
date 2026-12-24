@@ -600,7 +600,7 @@ const touches = new Set();
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('pointerdown', (e) => {
   touches.add(e.pointerId);
-  closeLayers(); closeParts();
+  closeLayers();
   down = { x: e.clientX, y: e.clientY, t: Date.now() };
   clearTimeout(pressTimer);
   if (e.pointerType !== 'mouse' && touches.size === 1) {
@@ -682,7 +682,7 @@ function buildChips() {
   for (const [label, q] of QUICK) {
     const b = document.createElement('button');
     b.textContent = label;
-    b.onclick = async () => { closeParts(); await runSearch(q); markChip(b); };
+    b.onclick = async () => { closeLayers(); await runSearch(q); markChip(b); };
     $('chips').appendChild(b);
   }
 }
@@ -692,7 +692,7 @@ function buildSeg() {
     b.className = 'pill';
     b.innerHTML = `<span class="dot" style="background:${s.bg}"></span><span class="lbl">${s.label}</span>`;
     b.setAttribute('role', 'radio'); b.dataset.i = i;
-    b.onclick = () => { closeParts(); closeLayers(); showSeg(i); };
+    b.onclick = () => { closeLayers(); showSeg(i); };
     $('seg').appendChild(b);
   });
   markSeg();
@@ -731,11 +731,9 @@ function showAllHidden() {
   hidden.clear(); updateHideLabel(); needsRender = true;
 }
 function placeSheet(el) { if (!isMobile()) el.style.bottom = (window.innerHeight - $('bar').getBoundingClientRect().top + 8) + 'px'; }
-function openParts() { closeLayers(); placeSheet($('partsSheet')); $('partsSheet').classList.add('open'); $('partsBtn').classList.add('on'); $('partsBtn').setAttribute('aria-expanded', 'true'); }
-function closeParts() { $('partsSheet').classList.remove('open'); $('partsBtn').classList.remove('on'); $('partsBtn').setAttribute('aria-expanded', 'false'); }
 function openLayers() {
   const el = $('layers');
-  closeParts(); placeSheet(el);
+  placeSheet(el);
   el.classList.add('open'); $('tbLayers').classList.add('on'); $('tbLayers').setAttribute('aria-expanded', 'true');
 }
 function closeLayers() { $('layers').classList.remove('open'); $('tbLayers').classList.remove('on'); $('tbLayers').setAttribute('aria-expanded', 'false'); }
@@ -744,7 +742,6 @@ $('closeInfo').onclick = () => select(null);
 $('xray').onchange = applyXray;
 $('privateToggle').onchange = (e) => { showPrivate = e.target.checked; applyPrivate(); fillNames(); };
 $('tbLayers').onclick = () => ($('layers').classList.contains('open') ? closeLayers() : openLayers());
-$('partsBtn').onclick = () => ($('partsSheet').classList.contains('open') ? closeParts() : openParts());
 $('tbTurn').onclick = () => { closeLayers(); turn(); };
 $('tbHide').onclick = () => { closeLayers(); if (selected) hideSelected(); else if (hidden.size) showAllHidden(); };
 $('tbFocus').onclick = () => { closeLayers(); if (selected) focusSelection(); };
